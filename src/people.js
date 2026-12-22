@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { city as lit } from './shading.js';
 import { load } from './models.js';
-import { track } from './data.js';
+import { track, ver } from './data.js';
 import { CAR } from './ground.js';
 
 // Pedestrians: MakeHuman characters walking with CMU motion capture. The poses are in one texture (bones x frames), so the GPU
@@ -13,7 +13,7 @@ mat3 yaw( float a ) { float c = cos( a ), s = sin( a ); return mat3( c, 0., - s,
 
 export async function buildPeople(city, scene, q) {
   const names = q.people > 40 ? ['ana', 'ioana', 'elena', 'maria', 'andrei', 'mihai', 'victor', 'vasile', 'tudor'] : ['ana', 'elena', 'maria', 'andrei', 'mihai', 'vasile'];
-  const [info, buf, ...gl] = await Promise.all([track(fetch('models/people.json').then((r) => r.json())), track(fetch('models/walk.bin').then((r) => r.arrayBuffer()).then((b) => (new Uint8Array(b)[0] === 0x1f ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b))), ...names.map(load)]);
+  const [info, buf, ...gl] = await Promise.all([track(fetch(ver('models/people.json')).then((r) => r.json())), track(fetch(ver('models/walk.bin')).then((r) => r.arrayBuffer()).then((b) => (new Uint8Array(b)[0] === 0x1f ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b))), ...names.map(load)]);
   const cast = names.map((n, i) => {
     const I = info[n], nb = I.bones.length, fr = I.idle[1], t = new THREE.DataTexture(new Uint16Array(buf, I.off, nb * 3 * 4 * fr), nb * 3, fr, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; const g = {}; let map;
     gl[i].scene.traverse((o) => { if (!o.isMesh) return; const far = o.name.includes('_far') || o.parent?.name?.includes('_far'), geo = o.geometry.clone(), order = o.skeleton.bones.map((b) => I.bones.indexOf(b.name)), p = geo.attributes.position, P = new Float32Array(p.count * 3), v = new THREE.Vector3(), S = new Float32Array(p.count * 4), uv = geo.attributes.uv, UV = new Float32Array(p.count * 2), bi = o.skeleton.boneInverses[0].clone(), M = o.skeleton.bones[0]; M.updateWorldMatrix(true, false); bi.premultiply(M.matrixWorld);

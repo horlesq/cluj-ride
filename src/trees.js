@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Tree } from 'ez-tree-src';
 import { city as lit, U } from './shading.js';
 import { hash } from './buildings.js';
+import { ver } from './data.js';
 
 // Trees from ez-tree (MIT, github.com/dgreenheck/ez-tree). Close to the player: the full model. Further away: a card facing the
 // camera, showing the same tree baked from eight sides at start-up. The two fade into each other with a dither pattern.
@@ -13,7 +14,7 @@ const KINDS = [
 const DITHER = 'float dth( vec2 p ) { return fract( 52.9829189 * fract( dot( floor( p ), vec2( .06711056, .00583715 ) ) ) ); }';
 
 export async function buildTrees(city, scene, renderer, q) {
-  const G = city.ground, tl = new THREE.TextureLoader(), T = {}; const get = async (n) => (T[n] ??= await tl.loadAsync(`tex/${n}.webp`).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }));
+  const G = city.ground, tl = new THREE.TextureLoader(), T = {}; const get = async (n) => (T[n] ??= await tl.loadAsync(ver(`tex/${n}.webp`)).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }));
   for (const k of KINDS) { await get(`bark_${k.bark}`); await get(`leaf_${k.leaf}`); }
   const list = city.trees.map(([x, z, s, conifer], i) => ({ x, z, y: G.at(x, z) - .15, s, k: conifer ? 4 : (hash(i * 13 + 5) * 4) | 0, r: hash(i * 7 + 1) * 6.283, v: hash(i * 31 + 9) }));
   const near = { value: q.treeNear }, kinds = KINDS.map((K, ki) => {

@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { city as lit } from './shading.js';
-import { track } from './data.js';
+import { track, ver } from './data.js';
 
 // Models made in Blender (tools/blender). Their materials live in the vertices: colour, uv = (roughness, metalness), uv1 = (paintable, glowing),
 // so a whole car or bike is one draw call and all of them share one shader.
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-export const load = (name) => track(loader.loadAsync(`models/${name}.glb`));
+export const load = (name) => track(loader.loadAsync(ver(`models/${name}.glb`)));
 
 export function paintMaterial({ instanced = false, wind = false, glow = 1 } = {}) {
   return lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }), {

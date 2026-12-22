@@ -2,10 +2,11 @@
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array, u1: Uint8Array, f4: Float32Array };
 let done = 0, total = 0, report = () => {};
 export function onProgress(f) { report = f; }
+export const ver = (u) => `${u}?v=${__V__}`;
 export async function track(p) { total++; const r = await p; done++; report(done / total); return r; }
 
 async function gunzip(url) {
-  const res = await fetch(url);
+  const res = await fetch(ver(url));
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const buf = await res.arrayBuffer(), head = new Uint8Array(buf, 0, 2);
   if (head[0] !== 0x1f || head[1] !== 0x8b) return buf; // the server already unpacked it
@@ -17,7 +18,7 @@ function unpack(buf) {
   return head;
 }
 export async function imageData(url) {
-  const bmp = await createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const bmp = await createImageBitmap(await (await fetch(ver(url))).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, bmp.width, bmp.height);
 }

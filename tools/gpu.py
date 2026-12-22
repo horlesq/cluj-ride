@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: print('pageerror', e, flush=True))
     pg.on('response', lambda r: r.status >= 400 and print('http', r.status, r.url, flush=True))
     t0 = time.time()
-    pg.goto('http://127.0.0.1:8123/index.html?' + ('' if os.environ.get('NOAUTO') else 'auto') + '&' + os.environ.get('QUERY', ''), wait_until='load')
+    pg.goto(os.environ.get('SITE', 'http://127.0.0.1:8123/index.html') + '?' + ('' if os.environ.get('NOAUTO') else 'auto') + '&' + os.environ.get('QUERY', ''), wait_until='load')
     pg.wait_for_function('window.__ride', timeout=240000)
     print('loaded', round(time.time() - t0, 1), 's', pg.evaluate("(() => { const g = window.__ride.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; })()"), flush=True)
     for job in sys.argv[3:]:
