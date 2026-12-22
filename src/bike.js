@@ -72,7 +72,7 @@ class Rider {
     const a = this.b[S + up].getWorldPosition(new THREE.Vector3()), d = new THREE.Vector3().subVectors(target, a), L = Math.min(d.length(), (l1 + l2) * .995); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), s = new THREE.Vector3().copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), k = a.clone().addScaledVector(d, x).addScaledVector(s, h); this.aim(S + up, S + lo, k); this.aim(S + lo, S + end, a.addScaledVector(d, L));
   }
   pose(dt, t, s, rock) {
-    const { bike } = this, L = bike.lean, dir = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(L.matrixWorld); for (const [o, r] of this.rest) { o.quaternion.copy(r.q); o.position.copy(r.p); }
+    const { bike } = this, L = bike.lean, LQ = L.getWorldQuaternion(new THREE.Quaternion()), dir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(LQ); for (const [o, r] of this.rest) { o.quaternion.copy(r.q); o.position.copy(r.p); }
     this.crouch += ((bike.sprinting ? 1 : bike.air ? .8 : 0) - this.crouch) * Math.min(1, dt * 5); const c = this.crouch, bob = Math.sin(bike.crankA * 2) * .006 * (bike.i?.pedal || 0); this.look += (clamp(bike.steerA * 1.1 + bike.phi * .5, -.7, .7) - this.look) * Math.min(1, dt * 6);
     this.root.position.set(-rock * .5, B.seat[1] + .035 + c * .075 + bob - this.hip0.y - bike.bump * .02, B.seat[2] + c * .13 - this.hip0.z); this.root.updateMatrixWorld(true);
     this.turn('Hips', .3 + c * .22, 0, -rock * .8); this.turn('LowerBack', .1 + c * .06); this.turn('Spine', .1 + c * .05); this.turn('Spine1', .06, this.look * .12, 0); this.turn('Neck', -.18 - c * .12, this.look * .3, 0); this.turn('Head', -.2 - c * .1, this.look * .5, -bike.phi * .35);

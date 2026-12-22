@@ -44,7 +44,7 @@ float an = ( atan( toC.x, toC.z ) - iR.x ) / 6.2831853 * 8.; float fr = floor( a
   const m = new THREE.Matrix4(), Q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), last = new THREE.Vector3(1e9, 0, 0);
   return { list, tris: kinds.map((k) => k.tris), update(cam, force) {
     if (!force && cam.distanceToSquared(last) < 30) return; last.copy(cam); const N = (q.treeNear + 8) ** 2;
-    for (const k of kinds) { let n = 0; for (const a of k.members) if ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < N && n < k.cap) { m.compose(v.set(a.x, a.y, a.z), Q.setFromAxisAngle(up, a.r), s.setScalar(a.s)); k.A.setMatrixAt(n, m); k.B.setMatrixAt(n++, m); } k.A.count = k.B.count = n; k.A.instanceMatrix.needsUpdate = k.B.instanceMatrix.needsUpdate = true; }
+    for (const k of kinds) { let n = 0; for (const a of k.members) if ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < N && n < k.cap) { m.compose(v.set(a.x, a.y, a.z), Q.setFromAxisAngle(up, a.r), s.setScalar(a.s)); k.A.setMatrixAt(n, m); k.B.setMatrixAt(n++, m); } k.A.count = k.B.count = n; k.A.visible = k.B.visible = n > 0; k.A.instanceMatrix.needsUpdate = k.B.instanceMatrix.needsUpdate = true; }
   } };
 }
 function maxNear(l, d) { const g = new Map(), c = 40; for (const a of l) { const k = `${Math.floor(a.x / c)},${Math.floor(a.z / c)}`; g.set(k, (g.get(k) || 0) + 1); } let best = 0; const r = Math.ceil((d + 10) / c) + 0; for (const k of g.keys()) { const [x, z] = k.split(',').map(Number); let n = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) n += g.get(`${x + i},${z + j}`) || 0; best = Math.max(best, n); } return best; }

@@ -47,7 +47,7 @@ export class Traffic {
       if (bd < c.L + 1.2) { const dx = px - c.x, dz = pz - c.z, f = dx * fx + dz * fz, s = dx * fz - dz * fx, g = Math.max(Math.abs(f) - c.L, Math.abs(s) - c.W); close = Math.min(close, g); if (g < .32 && Math.abs(bike.y - c.y) < 1.4) { const side = Math.abs(f) - c.L > Math.abs(s) - c.W, nx = side ? fx * Math.sign(f) : fz * Math.sign(s), nz = side ? fz * Math.sign(f) : -fx * Math.sign(s), rel = -((bike.fx * bike.v - fx * c.v) * nx + (bike.fz * bike.v - fz * c.v) * nz); ev = { car: c, nx, nz, rel, push: .34 - g }; } }
       const far = bd > 38, m = this.mesh[c.kind + (far ? '_far' : '')], n = N[c.kind + (far ? '_far' : '')] = (N[c.kind + (far ? '_far' : '')] || 0) + 1; E.set(-(c.sl || 0) - c.pitch, c.h, 0, 'YXZ'); M.makeRotationFromEuler(E); M.setPosition(c.x, c.y, c.z); m.setMatrixAt(n - 1, M); m.geometry.attributes.paint.setXYZ(n - 1, ...c.c);
     });
-    this.first = false; for (const k in this.mesh) { const m = this.mesh[k]; m.count = N[k] || 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.paint.needsUpdate = true; } this.close = close; return ev;
+    this.first = false; for (const k in this.mesh) { const m = this.mesh[k]; m.count = N[k] || 0; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.paint.needsUpdate = true; } this.close = close; return ev;
   }
 }
 const M = new THREE.Matrix4(), E = new THREE.Euler();

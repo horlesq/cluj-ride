@@ -48,7 +48,7 @@ export function city(mat, o = {}) {
 vec3 cN = inverseTransformDirection( normal, viewMatrix );
 vec3 cL = texture2D( uLight, ( vCW.xz + cN.xz * ${o.push || '1.1'} - uLB.xy ) * uLB.zw ).rgb;
 float cSun = smoothstep( -.5, .6, vCW.y + .35 - uLY - cL.r * 127.5 ), cFar = smoothstep( uSR * .78, uSR, distance( vCW.xz, uSunC.xz ) );
-float cAO = mix( cL.g, 1., smoothstep( 0., 15., vCW.y - uLY - cL.b * 127.5 ) ); cAO *= cAO * .35 + .65;
+float cAO = mix( cL.g, 1., smoothstep( 0., 15., vCW.y - uLY - cL.b * 127.5 ) ); cAO = cAO * .82 + .18;
 ${LIGHTS}`);
     f = rep(f, '#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix( .3, 1., cAO );\n${o.after || ''}`);
     f = rep(f, '#include <fog_fragment>', `#ifdef USE_FOG

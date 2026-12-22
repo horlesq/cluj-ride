@@ -18,15 +18,15 @@ SWF = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-b
 RIDE = '''async (s) => { const R = window.__ride, t = [], long = []; R.auto = true; let p = performance.now(); const t0 = p;
   while (p - t0 < s * 1000) { await new Promise(r => requestAnimationFrame(r)); const n = performance.now(); t.push(n - p); p = n; }
   R.auto = false; t.splice(0, 5); const a = [...t].sort((x, y) => x - y), q = k => +a[Math.floor(a.length * k)].toFixed(1); const i = R.info ? R.info() : R.renderer.info.render;
-  return JSON.stringify({ fps: +(1000 / (t.reduce((x, y) => x + y) / t.length)).toFixed(1), p50: q(.5), p95: q(.95), p99: q(.99), max: q(.9999), calls: i.calls, tris: i.triangles, kmh: +(R.bike.speed * 3.6).toFixed(1), pos: [R.bike.pos.x | 0, R.bike.pos.z | 0], extra: R.stats ? R.stats() : undefined }); }'''
+  return JSON.stringify({ fps: +(1000 / (t.reduce((x, y) => x + y) / t.length)).toFixed(1), p50: q(.5), p95: q(.95), p99: q(.99), max: q(.9999), over20: +(100 * t.filter(x => x > 20).length / t.length).toFixed(1), slow: t.map((x, i) => [i, Math.round(x)]).filter(x => x[1] > 45).slice(0, 8), calls: i.calls, tris: i.triangles, kmh: +(R.bike.speed * 3.6).toFixed(1), pos: [R.bike.pos.x | 0, R.bike.pos.z | 0], extra: R.stats ? R.stats() : undefined }); }'''
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chromium', args=(SWF if os.environ.get('SW') else GPU + UNCAP) + ['--autoplay-policy=no-user-gesture-required'])
+    b = p.chromium.launch(channel='chromium', args=(SWF if os.environ.get('SW') else GPU + ([] if os.environ.get('CAP') else UNCAP)) + ['--autoplay-policy=no-user-gesture-required'])
     pg = b.new_page(viewport={'width': W, 'height': H}, has_touch=bool(os.environ.get('TOUCH')), is_mobile=bool(os.environ.get('TOUCH')))
     pg.on('console', lambda m: m.type in ('error', 'warning') and 'deprecated' not in m.text and 'GPU stall' not in m.text and 'program not valid' not in m.text and print('console', m.type, m.text[:1500], flush=True))
     pg.on('pageerror', lambda e: print('pageerror', e, flush=True))
     pg.on('response', lambda r: r.status >= 400 and print('http', r.status, r.url, flush=True))
     t0 = time.time()
-    pg.goto('http://127.0.0.1:8123/index.html?auto&' + os.environ.get('QUERY', ''), wait_until='load')
+    pg.goto('http://127.0.0.1:8123/index.html?' + ('' if os.environ.get('NOAUTO') else 'auto') + '&' + os.environ.get('QUERY', ''), wait_until='load')
     pg.wait_for_function('window.__ride', timeout=240000)
     print('loaded', round(time.time() - t0, 1), 's', pg.evaluate("(() => { const g = window.__ride.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; })()"), flush=True)
     for job in sys.argv[3:]:

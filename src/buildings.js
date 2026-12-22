@@ -83,17 +83,17 @@ const tc = new THREE.Color(); function roofTint(b) { tc.set(b.rc); return b.f ? 
 export function inside(r, [x, z]) { let c = false; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }
 
 function roofMaterial(tex) {
-  return lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), { key: 'roof', uniforms: { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor } }, vertexHead: 'attribute float lay; flat varying float vL; varying vec3 vRN;', vertex: 'vL = lay; vRN = normal;', head: 'precision highp sampler2DArray; uniform sampler2DArray tAlb, tNor; flat varying float vL; varying vec3 vRN; vec3 rT, rB, rN;', map: `
+  return lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, shadowSide: THREE.DoubleSide }), { key: 'roof', uniforms: { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor } }, vertexHead: 'attribute float lay; flat varying float vL; varying vec3 vRN;', vertex: 'vL = lay; vRN = normal;', head: 'precision highp sampler2DArray; uniform sampler2DArray tAlb, tNor; flat varying float vL; varying vec3 vRN; vec3 rT, rB, rN;', map: `
 vec3 n0 = normalize( vRN ); rT = n0.y > .995 ? vec3( 1, 0, 0 ) : normalize( vec3( n0.z, 0., - n0.x ) ); rB = cross( n0, rT );
 vec2 p = vec2( dot( vCW, rT ), dot( vCW, rB ) ); vec3 a = texture( tAlb, vec3( p.x / 2.6, - p.y / 2.6, vL ) ).rgb; rN = texture( tNor, vec3( p.x / 2.6, - p.y / 2.6, vL ) ).rgb - .5;
-float big = vnoise( vCW.xz / 6. ) * .6 + vnoise( vCW.xz / 1.7 ) * .4; diffuseColor.rgb *= vL < 5. ? a / .4 * .8 : a / vec3( .2, .075, .045 ) * vec3( .62, .62, .6 ); if ( vL > 9.5 && vL < 10.5 ) diffuseColor.rgb = a; diffuseColor.rgb *= mix( .62, 1.16, big );`, color: 'if ( ! ( vL > 9.5 && vL < 10.5 ) ) diffuseColor.rgb *= vColor.rgb;', normal: 'normal = normalize( normal + ( viewMatrix * vec4( ( rT * rN.x + rB * rN.y ) * 1.3 * exp( - vFogDepth * .015 ), 0. ) ).xyz );' });
+float big = vnoise( vCW.xz / 6. ) * .6 + vnoise( vCW.xz / 1.7 ) * .4; diffuseColor.rgb *= vL < 5. ? a / .4 * .8 : a / vec3( .2, .075, .045 ) * vec3( .62, .62, .6 ); if ( vL > 9.5 && vL < 10.5 ) diffuseColor.rgb = a; diffuseColor.rgb *= mix( .62, 1.16, big );`, color: 'if ( ! ( vL > 9.5 && vL < 10.5 ) ) diffuseColor.rgb *= vColor.rgb; float rl = dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ); diffuseColor.rgb = mix( vec3( rl ) * vec3( 1.06, 1., .94 ), diffuseColor.rgb, vL < 5. ? 1. : .62 ) * 1.05;', normal: 'normal = normalize( normal + ( viewMatrix * vec4( ( rT * rN.x + rB * rN.y ) * 1.3 * exp( - vFogDepth * .015 ), 0. ) ).xyz );' });
 }
 
 function wallMaterial(tex, q) {
-  return lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }), {
+  return lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, shadowSide: THREE.DoubleSide }), {
     key: `wall${q.parallax ? 'P' : ''}`, uniforms: { fAlb: { value: tex.facAlb }, fNor: { value: tex.facNor }, fMsk: { value: tex.facMsk }, tAlb: { value: tex.surfAlb } },
     vertexHead: 'attribute vec2 fuv; attribute vec4 aA, aG, aU; varying vec2 vF; varying vec3 vWN; flat varying vec4 vA, vG, vU2;', vertex: 'vF = fuv; vA = aA; vG = aG; vU2 = aU; vWN = normal;',
-    head: `precision highp sampler2DArray; uniform sampler2DArray fAlb, fNor, fMsk, tAlb; varying vec2 vF; varying vec3 vWN; flat varying vec4 vA, vG, vU2; vec3 wN; float wR, wG, wO;
+    head: `precision highp sampler2DArray; uniform sampler2DArray fAlb, fNor, fMsk, tAlb; varying vec2 vF; varying vec3 vWN; flat varying vec4 vA, vG, vU2; vec3 wN; float wR, wG, wO, wE = 0.;
 float layerAt( float fl, float b, float nb, float sd ) {
   float r = h11( b * 3.71 + sd * 17.3 ), c = floor( ( nb - .5 ) * .5 );
   if ( fl < .5 ) return b == floor( nb * h11( sd * 5.1 ) ) ? vG.w : r < .5 ? vG.x : r < .8 ? vG.y : vG.z;
@@ -108,13 +108,13 @@ if ( nb > .5 ) { vec2 dx = dFdx( P ), dy = dFdy( P );
   bi = floor( u.x ); flr = floor( u.y );
   if ( u.x > 0. && bi < nb && u.y > 0. && flr < lv ) { lay = layerAt( flr, bi, nb, vA.z ); if ( lay < 200. ) {
     vec2 s = vec2( 1. / bay, 1. / fh ), gx = dx * s, gy = dy * s, f = fract( u ); gx.y = - gx.y; gy.y = - gy.y;
-    ${q.parallax ? `float dist = length( vViewPosition ); if ( dist < 45. ) { vec3 V = normalize( cameraPosition - vCW ); vec2 dir = - vec2( dot( V, Rw ), V.y ) / max( dot( V, Nw ), .22 ); vec2 o = vec2( 0. ); for ( int i = 0; i < 4; i ++ ) { float d = .5 - textureGrad( fMsk, vec3( clamp( f.x + o.x, .002, .998 ), 1. - clamp( f.y + o.y, .002, .998 ), lay ), gx, gy ).b; o = mix( o, dir * d * s, .7 ); } f = clamp( f + o * smoothstep( 45., 30., dist ), .002, .998 ); }` : ''}
+    ${q.parallax ? `float dist = length( vViewPosition ); if ( dist < 34. ) { vec3 V = normalize( cameraPosition - vCW ); vec2 dir = - vec2( dot( V, Rw ), V.y ) / max( dot( V, Nw ), .3 ) * s; float h0 = 0., d0 = 0., t = 0.; for ( int i = 0; i < 9; i ++ ) { t = float( i ) * .055 - .06; float d = .5 - textureGrad( fMsk, vec3( clamp( f.x + dir.x * t, .003, .997 ), 1. - clamp( f.y + dir.y * t, .003, .997 ), lay ), gx, gy ).b; if ( d <= t ) { float a = d0 - h0, c = t - d; t = mix( h0, t, a / max( a + c, 1e-4 ) ); break; } h0 = t; d0 = d; } f = clamp( f + dir * t * smoothstep( 34., 22., dist ), .003, .997 ); }` : ''}
     vec3 uv = vec3( f.x, 1. - f.y, lay ); tile = textureGrad( fAlb, uv, gx, gy ).rgb; tn = textureGrad( fNor, uv, gx, gy ).rgb; msk = textureGrad( fMsk, uv, gx, gy ); } } }
 vec3 pl = texture( tAlb, vec3( P / 3.1 + vA.z, 12. ) ).rgb / .62; float dirt = vnoise( vec2( P.x * .7 + vA.z * 9., P.y * .22 ) ) * .6 + vnoise( P * .33 + vA.z * 5. ) * .4;
 vec3 tint = vColor.rgb * pl * mix( .84, 1.07, dirt ); if ( ! plain ) { tint *= mix( .74, 1., smoothstep( -.3, 1.6, P.y + dirt * .8 ) ); if ( P.y < 0. ) { tint = vec3( .33, .31, .28 ) * pl; msk.r = 1.; } }
 wG = smoothstep( .62, .9, msk.g ); wO = tn.b; diffuseColor.rgb = plain ? tint : tile * mix( vec3( 1. ), tint, msk.r ) * mix( .45, 1., wO );
-if ( wG > 0. ) { float r = h11( bi * 1.3 + flr * 7.1 + vA.z * 3. ); diffuseColor.rgb *= mix( 1., mix( .16, .5, r * r ), wG ); }
-wN = Rw * ( tn.x - .5 ) * 2. + vec3( 0., ( tn.y - .5 ) * 2., 0. ); wR = mix( clamp( msk.g * 2., .3, 1. ), .06, wG );`,
-    color: ' ', rough: 'roughnessFactor = plain ? .85 : wR;', metal: 'metalnessFactor = wG * .12;', normal: 'normal = normalize( normal * ( 1. - .85 * min( 1., dot( wN, wN ) ) ) + ( viewMatrix * vec4( wN, 0. ) ).xyz * ( 1. - wG ) );', after: 'reflectedLight.indirectDiffuse *= mix( .5, 1., wO ); reflectedLight.indirectSpecular *= 1. + wG * 5.;', push: '1.5',
+if ( wG > 0. ) { float r = h11( bi * 1.3 + flr * 7.1 + vA.z * 3. ); bool shop = ( lay > 7.5 && lay < 10.5 ) || lay == 24.; wE = shop ? wG * smoothstep( .15, .5, r ) * .62 : 0.; diffuseColor.rgb *= mix( 1., shop ? .5 : mix( .1, .42, r * r ), wG ); }
+wN = Rw * ( tn.x - .5 ) * 2. + vec3( 0., ( tn.y - .5 ) * 2., 0. ); float dv = length( vViewPosition ); wN *= mix( 1., .25, smoothstep( 25., 110., dv ) ); wR = mix( clamp( msk.g * 2., .3, 1. ), mix( .07, .3, smoothstep( 20., 120., dv ) ), wG );`,
+    color: ' ', rough: 'roughnessFactor = plain ? .85 : wR;', metal: 'metalnessFactor = wG * .12;', emissive: 'totalEmissiveRadiance += diffuseColor.rgb * vec3( 1., .82, .58 ) * wE;', normal: 'normal = normalize( normal * ( 1. - .85 * min( 1., dot( wN, wN ) ) ) + ( viewMatrix * vec4( wN, 0. ) ).xyz * ( 1. - wG ) );', after: 'reflectedLight.indirectDiffuse *= mix( .5, 1., wO ); reflectedLight.indirectSpecular *= 1. + wG * 1.3;', push: '1.5',
   });
 }

@@ -70,7 +70,7 @@ def carve(h, m, water):
     inside = shapely.contains(wet, pts).reshape(X.shape); near = shapely.dwithin(wet, pts, 60).reshape(X.shape); d = np.full(X.shape, 99.); d[near] = shapely.distance(pts.reshape(X.shape)[near], wet); edge = np.zeros(X.shape); edge[inside] = shapely.distance(pts.reshape(X.shape)[inside], wet.boundary)
     # water level: lowest ground around, smoothed along the valley
     lv = np.where(near, h, np.nan); w = np.isfinite(lv).astype(float); lo = ndimage.minimum_filter(np.where(near, h, 1e6), size=11); lo = np.where(lo > 1e5, h, lo); sm = ndimage.gaussian_filter(np.where(near, lo, 0), 9) / np.maximum(ndimage.gaussian_filter(near.astype(float), 9), 1e-3); level = np.where(near, sm - 2.4, h - 20)
-    bank = np.clip(1 - d / 7, 0, 1); h2 = np.where(inside, np.minimum(h, level - .3 - np.minimum(edge * .25, 1.4)), h); h2 = np.where(~inside & (d < 7), h * (1 - bank * .35) + (level + .8) * bank * .35, h2); return h2, level
+    h2 = np.where(inside, np.minimum(h, level - .3 - np.minimum(edge * .25, 1.4)), h); return h2, level   # only inside the water outline, so paths along the bank stay level
 
 def streets(roads, areas, buildings, water, play, CAR, core):
     """Street surface polygons by layer: (layer, polygon, height above the terrain)."""
@@ -104,7 +104,7 @@ def pack(path, chunks, meta):
         head['chunks'].append(e)
     j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); raw = struct.pack('<I', len(j)) + j + bytes(blob); path.write_bytes(gzip.compress(raw, 9)); print(path.name, len(chunks), 'chunks', len(raw) // 1024, 'KB, packed', path.stat().st_size // 1024, 'KB')
 
-def ground_mesh(surf, road, raised, dr, play, size=128.):
+def ground_mesh(surf, road, raised, dr, play, size=280.):
     """One merged mesh per tile for all street surfaces, plus the kerb faces."""
     b = play.bounds; tiles = {}; m = dr.m; cover = np.zeros((m['nz'] - 1, m['nx'] - 1), np.float32)
     for layer, g, lift in surf:
@@ -126,7 +126,7 @@ def ground_mesh(surf, road, raised, dr, play, size=128.):
     chunks = []; tot = 0
     for (i, j), L in sorted(tiles.items()):
         P = np.concatenate([p for p, _ in L]).astype(np.float64); lay = np.concatenate([np.full(len(p), k, np.uint8) for p, k in L]); nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fl = (nn[:, 1] < 0) & (lay < 16); P[fl] = P[fl][:, [0, 2, 1]]; ox, oz = b[0] + (i + .5) * size, b[1] + (j + .5) * size
-        Q = np.round((P - [ox, m['min'], oz]) * [200, 200, 200]).astype(np.int32).reshape(-1, 3); key = np.c_[Q, np.repeat(lay, 3)]; u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); ix = inv.reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]; tot += len(ix)
+        Q = np.round((P - [ox, m['min'], oz]) * [100, 200, 100]).astype(np.int32).reshape(-1, 3); key = np.c_[Q, np.repeat(lay, 3)]; u, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); ix = inv.reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]; tot += len(ix)
         chunks.append(dict(o=[round(ox, 2), round(oz, 2)], p=u[:, :3].astype('<i2'), l=u[:, 3].astype(np.uint8), i=ix.astype('<u2' if len(u) < 65536 else '<u4').ravel()))
     print('  street triangles', tot); return chunks, (cover > .985 * m['step'] ** 2)
 

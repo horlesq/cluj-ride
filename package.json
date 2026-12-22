@@ -15,8 +15,6 @@
   "dependencies": {
     "@dgreenheck/ez-tree": "^1.1.0",
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "earcut": "^3.3.0",
-    "n8ao": "^2.1.2",
     "three": "^0.188.0"
   }
 }

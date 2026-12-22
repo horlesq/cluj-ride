@@ -476,11 +476,13 @@ def main():
             if p.area < 8 or not play_big.intersects(p): continue
             p = max(polys_of(p.buffer(0)) or [None], key=lambda q: q.area if q else 0)
             if p: B.append((el, tags, p))
-    tree = STRtree([b[2] for b in B]); kept = set()
+    tree = STRtree([b[2] for b in B]); kept = set(); swapped = 0
     for i in sorted(range(len(B)), key=lambda i: -B[i][2].area):
         p = B[i][2]
-        if not any(j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area) for j in tree.query(p)): kept.add(i)
-    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; tree = STRtree(bp)
+        dup = [j for j in tree.query(p) if j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area)]
+        if not dup: kept.add(i)
+        elif len(dup) == 1 and p.interiors and not B[dup[0]][2].interiors and Polygon(p.exterior).area > .8 * B[dup[0]][2].area: kept.discard(dup[0]); kept.add(i); swapped += 1   # mapped twice: keep the version with the courtyard
+    print('courtyards restored', swapped); B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; tree = STRtree(bp)
     # ---- roads
     roads, graph_w = [], []
     for el in els:
@@ -513,7 +515,7 @@ def main():
         if lm.get('model'):
             x, z, dx, dz, L, W = facing(p, lm['front']); landmarks.append(dict(m=lm['model'], x=r2(x), z=r2(z), y=r2(max(ys) - .4), r=round(math.atan2(dx, dz), 4), k=round(min(L / 46, W / 24) * 1.02, 3))); solids.append((p, max(ys) + 18)); out.append(dict(id=el['id'], hide=1, o=flat(ring_list(p)[0]), h=[], y=r2(min(ys)), yt=r2(max(ys)), wh=18, k='church')); jobs.append(None); continue
         if lm.get('front_model'):
-            x, z, dx, dz, L, W = facing(p, lm['front']); landmarks.append(dict(m=lm['front_model'], x=r2(x + dx * (L / 2 - 1.2)), z=r2(z + dz * (L / 2 - 1.2)), y=r2(ter.at(x + dx * L / 2, z + dz * L / 2)), r=round(math.atan2(dx, dz), 4), k=round(W / 34.5, 3), front=1))
+            x, z, dx, dz, L, W = facing(p, lm['front']); landmarks.append(dict(m=lm['front_model'], x=r2(x + dx * (L / 2 + .7)), z=r2(z + dz * (L / 2 + .7)), y=r2(ter.at(x + dx * L / 2, z + dz * L / 2)), r=round(math.atan2(dx, dz), 4), k=round(W / 34.5, 3), front=1))
         if el['id'] in TOWERS:
             k, n = TOWERS[el['id']]; r0 = min((r for r in roads if r['t'] in CAR | {'pedestrian'}), key=lambda r: LineString(list(zip(r['p'][::2], r['p'][1::2]))).distance(p)); q = LineString(list(zip(r0['p'][::2], r0['p'][1::2]))); q = q.interpolate(q.project(Point(cx, cz))); x, z, dx, dz, L, W = facing(p, (q.x - cx, q.y - cz)); f = L / 2 - 3.6 * k
             if W > L: pass

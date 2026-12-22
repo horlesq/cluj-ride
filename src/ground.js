@@ -25,13 +25,13 @@ export function buildGround(city, tex) {
   const add = (geo, mat, order = 0) => { const o = new THREE.Mesh(geo, mat); o.receiveShadow = true; o.matrixAutoUpdate = false; o.renderOrder = order; group.add(o); return o; };
   // ---- terrain tiles; cells completely under a street are skipped
   const sp = splat(city), uni = { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor }, tSplat: { value: sp.t }, uSB: { value: sp.b } };
-  const tmat = lit(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'terrain', uniforms: uni, head: `${TEX}\nuniform sampler2D tSplat; uniform vec4 uSB;`, map: `
+  const tmat = lit(new THREE.MeshStandardMaterial({ roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }), { key: 'terrain', uniforms: uni, head: `${TEX}\nuniform sampler2D tSplat; uniform vec4 uSB;`, map: `
 vec3 sp = texture2D( tSplat, ( vCW.xz - uSB.xy ) * uSB.zw ).rgb; vec2 p = vCW.xz; float big = vnoise( p / 19. ) * .6 + vnoise( p / 5.3 ) * .4;
 vec3 a1, a2, a3, n1, n2, n3; float r1, r2, r3; surf( p, 6., 2.2, .9, a1, n1, r1 ); surf( p.yx, 7., 3.7, 1.4, a2, n2, r2 ); surf( p, 8., 2.9, .8, a3, n3, r3 );
 a1 *= mix( vec3( .78, .82, .7 ), vec3( 1.18, 1.1, .92 ), big ); if ( sp.b > .5 ) a1 *= .86 + .2 * step( .5, fract( p.x / 9. ) );
 float lawn = clamp( sp.r * 1.15 - smoothstep( .45, .95, big ) * ( 1. - sp.r * .8 ) * .8, 0., 1. ), path = smoothstep( .35, .65, sp.g + ( vnoise( p * 1.7 ) - .5 ) * .35 );
 diffuseColor.rgb = mix( mix( a2, a1, lawn ), a3, path ); gN = mix( mix( n2, n1, lawn ), n3, path ); gR = 1.;`, normal: 'normal = normalize( normal + ( viewMatrix * vec4( gN * exp( - vFogDepth * .02 ), 0. ) ).xyz );' });
-  const S = 26, cov = (i, j) => { const k = j * (m.nx - 1) + i; return city.covered[k >> 3] >> (7 - (k & 7)) & 1; };
+  const S = 55, cov = (i, j) => { const k = j * (m.nx - 1) + i; return city.covered[k >> 3] >> (7 - (k & 7)) & 1; };
   for (let J = 0; J < m.nz - 1; J += S) for (let I = 0; I < m.nx - 1; I += S) {
     const w = Math.min(S, m.nx - 1 - I), h = Math.min(S, m.nz - 1 - J), p = new Float32Array((w + 1) * (h + 1) * 3), n = new Int8Array(p.length), ix = [];
     for (let j = 0, k = 0; j <= h; j++) for (let i = 0; i <= w; i++, k += 3) { const x = m.x0 + (I + i) * m.step, z = m.z0 + (J + j) * m.step; p[k] = x; p[k + 1] = G.h[(J + j) * m.nx + I + i]; p[k + 2] = z; G.normal(x, z, nrm); n[k] = nrm[0] * 127; n[k + 1] = nrm[1] * 127; n[k + 2] = nrm[2] * 127; }
@@ -50,7 +50,7 @@ diffuseColor.rgb = a; gN *= 1. - side;`, rough: 'roughnessFactor = clamp( gR * 1
   for (const c of city.streets) {
     if (c.water) { group.userData.water = c.p; continue; }
     const nv = c.p.length / 3, p = new Float32Array(c.p.length), n = new Int8Array(c.p.length);
-    for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k] / 200 + c.o[0], z = c.p[k + 2] / 200 + c.o[1]; p[k] = x; p[k + 1] = c.p[k + 1] / 200 + m.min; p[k + 2] = z; G.normal(x, z, nrm); n[k] = nrm[0] * 127; n[k + 1] = nrm[1] * 127; n[k + 2] = nrm[2] * 127; }
+    for (let k = 0; k < c.p.length; k += 3) { const x = c.p[k] / 100 + c.o[0], z = c.p[k + 2] / 100 + c.o[1]; p[k] = x; p[k + 1] = c.p[k + 1] / 200 + m.min; p[k + 2] = z; G.normal(x, z, nrm); n[k] = nrm[0] * 127; n[k + 1] = nrm[1] * 127; n[k + 2] = nrm[2] * 127; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); g.setAttribute('lay', new THREE.BufferAttribute(c.l, 1)); g.setIndex(new THREE.BufferAttribute(c.i, 1)); add(g, smat, 1).userData.street = nv;
   }
   city.streets = null;
@@ -84,7 +84,7 @@ export function resample(p, step) {
 
 function markings(city) {
   const G = city.ground, W = [.86, .86, .83], RED = [.42, .1, .075], tiles = new Map(), rails = new Rib(), y = (x, z) => G.at(x, z) + .035;
-  const rib = (p) => { const k = `${Math.floor(p[0] / 320)},${Math.floor(p[1] / 320)}`; if (!tiles.has(k)) tiles.set(k, new Rib()); return tiles.get(k); };
+  const rib = (p) => { const k = `${Math.floor(p[0] / 420)},${Math.floor(p[1] / 420)}`; if (!tiles.has(k)) tiles.set(k, new Rib()); return tiles.get(k); };
   // junctions = graph nodes with three or more car roads
   const deg = new Map(), car = (e) => CAR.has(city.roads[e[2]].t); for (const e of city.edges) if (car(e)) for (const n of [e[0], e[1]]) deg.set(n, (deg.get(n) || 0) + 1);
   for (const e of city.edges) {
@@ -117,6 +117,6 @@ function bridges(city) {
 
 function water(p, city) {
   const g = new THREE.BufferGeometry(), n = new Int8Array(p.length); for (let i = 1; i < n.length; i += 3) n[i] = 127; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true));
-  const mat = lit(new THREE.MeshStandardMaterial({ color: 0x24382c, roughness: .07, metalness: .0, envMapIntensity: 1.6 }), { key: 'water', normal: `{ vec2 p = vCW.xz; float t = uTime, k = exp( - vFogDepth * .012 ); vec2 q = vec2( vnoise( p * .9 + vec2( t * .7, t * .3 ) ) - vnoise( p * .9 + vec2( t * .7 + .35, t * .3 ) ), vnoise( p * 2.1 - vec2( t * .4, t * .9 ) ) - vnoise( p * 2.1 - vec2( t * .4, t * .9 - .35 ) ) ); q += .4 * vec2( vnoise( p * 5. + t ) - .5, vnoise( p * 5.3 - t * 1.2 ) - .5 ); normal = normalize( normal + ( viewMatrix * vec4( q.x * .35 * k, 0., q.y * .35 * k, 0. ) ).xyz ); }`, after: 'reflectedLight.indirectSpecular *= 1.5;' });
+  const mat = lit(new THREE.MeshStandardMaterial({ color: 0x24382c, roughness: .07, metalness: .0, envMapIntensity: 1.6 }), { key: 'water', normal: `{ vec2 p = vCW.xz; float t = uTime, k = exp( - vFogDepth * .012 ); vec2 q = vec2( vnoise( p * .9 + vec2( t * .7, t * .3 ) ) - vnoise( p * .9 + vec2( t * .7 + .35, t * .3 ) ), vnoise( p * 2.1 - vec2( t * .4, t * .9 ) ) - vnoise( p * 2.1 - vec2( t * .4, t * .9 - .35 ) ) ); q += .4 * vec2( vnoise( p * 5. + t ) - .5, vnoise( p * 5.3 - t * 1.2 ) - .5 ); normal = normalize( normal + ( viewMatrix * vec4( q.x * .15 * k, 0., q.y * .15 * k, 0. ) ).xyz ); }`, after: 'reflectedLight.indirectSpecular *= 1.5;' });
   const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; return { mesh };
 }

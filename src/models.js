@@ -32,6 +32,6 @@ export class Field {
   update(p, force) {
     if (!force && this.last.distanceToSquared(p) < 36) return; this.last.copy(p); let a = 0, b = 0; const put = (o, i, e) => { o.instanceMatrix.array.set(e.m, i * 16); o.geometry.attributes.paint.array.set(e.c, i * 3); };
     for (const c of this.cells.values()) { const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - this.cell; if (d > this.dF) continue; for (const e of c.it) { const r = (e.x - p.x) ** 2 + (e.z - p.z) ** 2; if (e.off) continue; if (this.A && r < this.dN * this.dN && a < this.A.instanceMatrix.count) put(this.A, a++, e); else if (this.B && r < this.dF * this.dF && b < this.B.instanceMatrix.count) put(this.B, b++, e); } }
-    for (const [o, n] of [[this.A, a], [this.B, b]]) if (o) { o.count = n; for (const t of [o.instanceMatrix, o.geometry.attributes.paint]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; } }
+    for (const [o, n] of [[this.A, a], [this.B, b]]) if (o) { o.count = n; o.visible = n > 0; for (const t of [o.instanceMatrix, o.geometry.attributes.paint]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; } }
   }
 }
