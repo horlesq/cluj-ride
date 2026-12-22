@@ -17,7 +17,7 @@ export function paintMaterial({ instanced = false, wind = false, glow = 1 } = {}
 }
 export const MAT = {}; export function initMaterials() { MAT.solid = paintMaterial(); MAT.inst = paintMaterial({ instanced: true }); }
 
-export function geometries(gltf) { const o = {}; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((m) => { if (m.isMesh) { const n = m.name || m.parent.name; if (!m.matrixWorld.equals(I4)) m.geometry.applyMatrix4(m.matrixWorld); o[n] = m.geometry; } }); return o; }
+export function geometries(gltf) { const o = {}, seen = new Set(), raw = new Map(); gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((m) => { if (m.isMesh) { let q = m; while (q && (!q.name || /^mesh_/.test(q.name))) q = q.parent; const n = q.name; if (seen.has(m.geometry)) m.geometry = raw.get(m.geometry).clone(); else { seen.add(m.geometry); raw.set(m.geometry, m.geometry.clone()); } for (const k of ['position', 'normal']) { const a = m.geometry.attributes[k]; if (!(a.array instanceof Float32Array)) { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); m.geometry.setAttribute(k, new THREE.BufferAttribute(f, 3)); } } if (!m.matrixWorld.equals(I4)) m.geometry.applyMatrix4(m.matrixWorld); o[n] = m.geometry; } }); return o; }
 const I4 = new THREE.Matrix4();
 
 /** Many copies of static models. items: [x, y, z, yaw, scale, r, g, b]. Sorted into cells; per frame only nearby cells are drawn, close ones in detail. */

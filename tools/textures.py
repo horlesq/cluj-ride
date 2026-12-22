@@ -4,7 +4,7 @@ from PIL import Image
 import numpy as np, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent; T = R / 'raw' / 'ph' / 'tex'; N = 1024
 #        texture, mean sRGB target, saturation, contrast
-L = [('asphalt_04', (92, 92, 95), .5, 1.25), ('concrete_pavement_02', (158, 151, 142), .8, 1.0), ('cobblestone_square', (138, 133, 124), .6, 1.0), ('white_plaster_02', (172, 168, 160), .5, 1.1), ('asphalt_04', (142, 74, 62), 1, 1.2), ('concrete_pavement', (172, 165, 154), .7, 1.1),
+L = [('asphalt_04', (92, 92, 95), .5, 1.25), ('concrete_pavement', (136, 134, 132), .25, 1.15), ('cobblestone_square', (104, 104, 106), .22, 1.15), ('white_plaster_02', (172, 168, 160), .5, 1.1), ('asphalt_04', (74, 128, 108), .6, 1.0), ('concrete_pavement_02', (150, 145, 139), .45, 1.0),
      ('lawn', (92, 116, 54), .95, .95), ('brown_mud_leaves_01', (106, 102, 66), .75, .85), ('park_dirt', (160, 147, 122), .4, .9), ('clay_roof_tiles_03', (150, 82, 60), .85, 1.0), ('grey_roof_tiles_02', (112, 113, 116), .7, 1.0), ('clay_roof_tiles_02', (146, 80, 56), .75, .9), ('white_plaster_02', (205, 202, 196), .35, .8)]
 a, n = Image.new('RGB', (N, N * len(L))), Image.new('RGB', (N, N * len(L)))
 for i, (t, m, sat, con) in enumerate(L):

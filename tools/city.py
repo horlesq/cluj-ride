@@ -81,7 +81,7 @@ def streets(roads, areas, buildings, water, play, CAR, core):
     cap = lambda r, d: ln(r).buffer(d, cap_style='round' if r['t'] != 'service' else 'flat', join_style='round', quad_segs=4)
     asph = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] != 'cobble'] + [p for k, p in areas if k == 'asphalt']); cob = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] == 'cobble']).difference(asph); road = asph.union(cob).buffer(0)
     B = unary_union(buildings).buffer(.02); W = unary_union(water).buffer(1.5)
-    plaza = unary_union([p for k, p in areas if k in ('plaza', 'square')]); green = unary_union([p for k, p in areas if k in ('grass', 'park', 'pitch', 'wood')])
+    plaza = unary_union([p for k, p in areas if k in ('plaza', 'square', 'sett')]); setts = unary_union([p for k, p in areas if k == 'sett'] + [cap(r, r['w'] / 2 + .4) for r in ok if r['t'] in ('pedestrian', 'footway') and r['s'] == 'cobble']); green = unary_union([p for k, p in areas if k in ('grass', 'park', 'pitch', 'wood')])
     ped = unary_union([cap(r, r['w'] / 2 + .4) for r in ok if r['t'] == 'pedestrian']); walk = unary_union([cap(r, max(r['w'] / 2, 1.1)) for r in ok if r['t'] in ('footway', 'steps')])
     pave = unary_union([cap(r, r['w'] / 2 + side[r['t']]) for r in car if r['t'] in side])
     core_pave = core.intersection(unary_union([road, ped, plaza]).buffer(9)).difference(green)      # the old town is paved up to the house walls
@@ -89,9 +89,9 @@ def streets(roads, areas, buildings, water, play, CAR, core):
     side_ = unary_union([pave, core_pave, walkway]).difference(unary_union([road, W])); sq = unary_union([plaza, ped]).difference(unary_union([road, W, green]))
     side_ = side_.difference(sq); cyc = unary_union([cap(r, max(r['w'], 1.8) / 2) for r in ok if r['t'] == 'cycleway']).difference(unary_union([road, W])); side_, sq = side_.difference(cyc), sq.difference(cyc)
     clean = lambda g, a=.6: unary_union([p for p in polys(g.buffer(-.04, join_style='mitre').buffer(.04, join_style='mitre')) if p.area > a]).difference(B).intersection(play)
-    road_c = road.difference(B).intersection(play); side_, sq, cyc = clean(side_), clean(sq), clean(cyc); cob = cob.intersection(road_c); asph = road_c.difference(cob)
-    raised = unary_union([side_, sq, cyc]); lip = road_c.buffer(.17, quad_segs=3); kerb = raised.intersection(lip); side_, sq, cyc = (g.difference(lip) for g in (side_, sq, cyc))
-    return [(0, asph, .02), (2, cob, .02), (1, side_, .02 + KERB), (5, sq, .02 + KERB), (3, kerb, .02 + KERB), (4, cyc, .02 + KERB)], road_c, raised
+    road_c = road.difference(B).intersection(play); side_, sq, cyc = clean(side_), clean(sq), clean(cyc); st = clean(unary_union([side_, sq]).intersection(setts)); side_, sq = clean(side_.difference(st)), clean(sq.difference(st)); cob = cob.intersection(road_c); asph = road_c.difference(cob)
+    raised = unary_union([side_, sq, cyc, st]); lip = road_c.buffer(.17, quad_segs=3); kerb = raised.intersection(lip); side_, sq, cyc, st = (g.difference(lip) for g in (side_, sq, cyc, st))
+    return [(0, asph, .02), (2, cob, .02), (1, side_, .02 + KERB), (5, sq, .02 + KERB), (2, st, .02 + KERB), (3, kerb, .02 + KERB), (4, cyc, .02 + KERB)], road_c, raised
 
 def pack(path, chunks, meta):
     """Small container: uint32 header length, JSON header, then the arrays (each 4-byte aligned)."""
@@ -147,10 +147,10 @@ def raster(polys_vals, bounds, res, fill=0, mode='L'):
 def light(bounds, dr, builds, trees, res=1.5):
     """Static light: for each spot the height up to which it is in shade, and how much sky it sees."""
     x0, z0, x1, z1 = bounds; top = raster([(p, float(h)) for p, h in builds], bounds, res, 0., 'F'); H, W = top.shape; X, Z = np.meshgrid(x0 + (np.arange(W) + .5) * res, z0 + (np.arange(H) + .5) * res); g = height(dr, X, Z).astype(np.float32); solid = np.maximum(g, top); tr = np.zeros_like(g)
-    for x, z, s, k in trees:
-        r = 3.4 * s / res; cx, cz = (x - x0) / res, (z - z0) / res; i0, i1, j0, j1 = int(cx - r), int(cx + r) + 1, int(cz - r), int(cz + r) + 1
+    for x, z, t_, k, cr in trees:
+        r = cr / res; cx, cz = (x - x0) / res, (z - z0) / res; i0, i1, j0, j1 = int(cx - r), int(cx + r) + 1, int(cz - r), int(cz + r) + 1
         if i0 < 0 or j0 < 0 or i1 >= W or j1 >= H: continue
-        yy, xx = np.mgrid[j0:j1, i0:i1]; d2 = (xx - cx) ** 2 + (yy - cz) ** 2; tr[j0:j1, i0:i1] = np.where(d2 < r * r, np.maximum(tr[j0:j1, i0:i1], (9.5 if k == 0 else 13) * s * (1 - .3 * d2 / (r * r))), tr[j0:j1, i0:i1])
+        yy, xx = np.mgrid[j0:j1, i0:i1]; d2 = (xx - cx) ** 2 + (yy - cz) ** 2; tr[j0:j1, i0:i1] = np.where(d2 < r * r, np.maximum(tr[j0:j1, i0:i1], t_ * .92 * (1 - .3 * d2 / (r * r))), tr[j0:j1, i0:i1])
     occ = np.maximum(solid, g + tr); az, el = math.radians(SUN_AZ), math.radians(SUN_EL); sx, sz = math.sin(az), -math.cos(az); shade = np.full_like(g, -1e3); t = 1.0
     while t < 120:
         sh = ndimage.shift(occ, (-sz * t, -sx * t), order=1, mode='nearest'); shade = np.maximum(shade, sh - t * res * math.tan(el)); t *= 1.0 if False else 1; t += 1 if t < 40 else 2

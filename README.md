@@ -1,7 +1,7 @@
 # Cluj Ride
 
 Ride a bike through the centre of Cluj-Napoca in the browser: free roaming, courier jobs between real shops, landmarks to find.
-The city is generated from OpenStreetMap and Copernicus GLO-30; the models are made with Blender scripts and CC0 assets.
+The city is generated from OpenStreetMap, Copernicus GLO-30, a satellite canopy height map and 360° street photos from Panoramax; the models are made with Blender scripts and CC0 assets.
 
 ```sh
 npm install --legacy-peer-deps
@@ -23,8 +23,21 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 | Textures | `.venv/bin/python tools/textures.py` | `public/tex/surf_*.webp`, leaves, bark |
 | Facades | `tools/bl.sh facades.py` | `public/tex/fac_*.webp` |
 | Models | `tools/bl.sh people.py build`, `bike.py`, `cars.py`, `props.py` (people first) | `build/people`, `build/models` |
-| Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -noq` (people: `-vp 14 -vt 12` instead of `-noq`) | `public/models` |
+| Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
 | Map build (about 3 min) | `.venv/bin/python tools/build.py` | `public/data` |
+
+### Matching the real city
+
+Order matters; each step is optional, `build.py` uses whatever exists in `raw/`.
+
+| Step | Command | Makes |
+|---|---|---|
+| Trees | `tools/trees_from_canopy.py`, `tools/check_trees.py` (removes trees the photos show are gone) | `raw/trees.json`, `raw/trees_gone.json` |
+| Street photos | `tools/pano_get.py sd\|hd ids.json`, run from `tools/`: one download at a time, the server limits faster use | `raw/pano` |
+| Labels | `tools/seg.py` in the PyTorch image (what is wall, sky, tree, car) | `raw/pano/seg` |
+| Camera positions | `tools/locate.py` (fits photos to the map, about 0.2 m median error) | `raw/pano/poses.json` |
+| Facades | `tools/facades_real.py plan`, `extract`, then `tools/sheet.py` to look at them and `KEEP` in `tools/pack_facades.py` to choose | `public/tex/photo_*.webp`, measured eaves and colours |
+| Check | `tools/compare.py out.jpg "x,z,look x,look z,elevation,fov"` | photo and game side by side |
 
 Python: numpy shapely tifffile imagecodecs mapbox-earcut scipy pillow. Blender 4.5 runs in the `cluj-blender` image (`tools/docker/blender`).
 

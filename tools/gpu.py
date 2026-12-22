@@ -27,7 +27,8 @@ with sync_playwright() as p:
     pg.on('response', lambda r: r.status >= 400 and print('http', r.status, r.url, flush=True))
     t0 = time.time()
     pg.goto(os.environ.get('SITE', 'http://127.0.0.1:8123/index.html') + '?' + ('' if os.environ.get('NOAUTO') else 'auto') + '&' + os.environ.get('QUERY', ''), wait_until='load')
-    pg.wait_for_function('window.__ride', timeout=240000)
+    pg.wait_for_function("window.__ride || /could not start/.test(document.getElementById('load-text').textContent)", timeout=240000)
+    if not pg.evaluate('!!window.__ride'): print('GAME DID NOT START'); b.close(); sys.exit(1)
     print('loaded', round(time.time() - t0, 1), 's', pg.evaluate("(() => { const g = window.__ride.renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; })()"), flush=True)
     for job in sys.argv[3:]:
         kind, name, arg = job.split(':', 2)

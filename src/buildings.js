@@ -23,6 +23,17 @@ function style(b, h) {
   }
 }
 
+// real facades cut out of street panoramas (tools/facades_real.py), one mesh, pages in an array texture
+class Photo {
+  constructor(size) { this.s = size || 2048; this.p = []; this.n = []; this.uv = []; this.l = []; this.i = []; }
+  quad(a, e, nx, nz, y0, y1, [, , page, x, y, w, h]) { const b = this.p.length / 3, S = 2048, u0 = (x + .5) / S, u1 = (x + w - .5) / S, v0 = (y + .5) / S, v1 = (y + h - .5) / S; for (const [P, Y, u, v] of [[a, y0, u1, v1], [a, y1, u1, v0], [e, y1, u0, v0], [e, y0, u0, v1]]) { this.p.push(P[0] + nx * .01, Y, P[1] + nz * .01); this.n.push(nx * 127, 0, nz * 127); this.uv.push(u, v); this.l.push(page); } this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  mesh(tex) {
+    if (!this.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 3, true)); g.setAttribute('fuv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('lay', new THREE.BufferAttribute(new Uint8Array(this.l), 1)); g.setIndex(this.i);
+    const m = lit(new THREE.MeshStandardMaterial({ roughness: .9, shadowSide: THREE.DoubleSide }), { key: 'photo', push: '1.5', emissive: 'totalEmissiveRadiance += diffuseColor.rgb * .13;', uniforms: { tPh: { value: tex.photo } }, vertexHead: 'attribute vec2 fuv; attribute float lay; varying vec2 vF; flat varying float vL;', vertex: 'vF = fuv; vL = lay;', head: 'precision highp sampler2DArray; uniform sampler2DArray tPh; varying vec2 vF; flat varying float vL; float gls;', map: 'diffuseColor.rgb = texture( tPh, vec3( vF, vL ) ).rgb; { float l = dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ); gls = 1. - smoothstep( .03, .11, l ); diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.05 ) ) * 1.16; }', rough: 'roughnessFactor = mix( .9, .2, gls );', normal: '{ float l = dot( diffuseColor.rgb, vec3( .33 ) ); vec2 d = vec2( dFdx( l ), dFdy( l ) ) * exp( - vFogDepth * .03 ) * 1.1; normal = normalize( normal - vec3( d.x, d.y, 0. ) ); }' });
+    const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; o.name = 'photo facades'; return o;
+  }
+}
+
 class Tile {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.a = []; this.g = []; this.u = []; this.i = []; }
   quad(P, n, uv, c, A, g, u) { const b = this.p.length / 3; for (let k = 0; k < 4; k++) { this.p.push(...P[k]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127); this.uv.push(...uv[k]); this.c.push(...c); this.a.push(...A); this.g.push(...g); this.u.push(...u); } this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
@@ -33,7 +44,7 @@ class Tile {
 }
 
 export function buildBuildings(city, tex, q) {
-  const tiles = new Map(), roofs = new Map(), col = new THREE.Color(), colliders = [], onRoof = { chimney: [], dormer: [], antenna: [] }, facades = [], R = city.roofs, PL = [NONE, NONE, NONE, NONE];
+  const photo = new Photo(tex.photoSize), tiles = new Map(), roofs = new Map(), col = new THREE.Color(), colliders = [], onRoof = { chimney: [], dormer: [], antenna: [] }, facades = [], R = city.roofs, PL = [NONE, NONE, NONE, NONE];
   const get = (m, x, z, C) => { const k = `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`; if (!m.has(k)) m.set(k, C()); return m.get(k); };
   for (const b of city.buildings) {
     const top = b.yt + b.wh, rings = [b.o, ...b.h], h = (s) => hash((b.id % 2147483647) * 31 + s * 977), [cx, cz] = b.o;
@@ -50,18 +61,19 @@ export function buildBuildings(city, tex, q) {
         if (street && !doorDone && nb) doorDone = true; else if (nb < 3 || !street) g = [g[0], g[1], g[2], g[0]];
         const A = [fh, lv + (nb ? nb * 64 : 0), seed + (i * 7 % 13), nb ? bay : 0], yb = b.y - 1.6, mg = nb ? (L - nb * bay) / 2 : 0;
         // seen from the street, a wall runs from e (left) to a (right)
-        T.quad([[a[0], yb, a[1]], [a[0], top, a[1]], [e[0], top, e[1]], [e[0], yb, e[1]]], [nx, 0, nz], [[L - mg, yb - b.yt], [L - mg, b.wh], [-mg, b.wh], [-mg, yb - b.yt]], c, A, nb ? g : PL, nb ? S.up : PL);
-        if (street && L > 2.4) facades.push({ b, a, e, nx, nz, L, nb, bay, shop: b.k === 'core' || b.k === 'mid' || b.k === 'block' || b.k === 'industrial' || b.k === 'public' });
+        const ph = q.photo && b.ph?.find((f) => f[0] === ri && f[1] === i); if (ph) { photo.quad(a, e, nx, nz, b.yt, top, ph); T.quad([[a[0], yb, a[1]], [a[0], b.yt + .02, a[1]], [e[0], b.yt + .02, e[1]], [e[0], yb, e[1]]], [nx, 0, nz], [[L, yb - b.yt], [L, 0], [0, 0], [0, yb - b.yt]], c, [fh, lv, seed, 0], PL, PL); }
+        else T.quad([[a[0], yb, a[1]], [a[0], top, a[1]], [e[0], top, e[1]], [e[0], yb, e[1]]], [nx, 0, nz], [[L - mg, yb - b.yt], [L - mg, b.wh], [-mg, b.wh], [-mg, yb - b.yt]], c, A, nb ? g : PL, nb ? S.up : PL);
+        if (street && L > 2.4) facades.push({ b, a, e, nx, nz, L, nb, bay, photo: !!ph, shop: b.k === 'core' || b.k === 'mid' || b.k === 'block' || b.k === 'industrial' || b.k === 'public' });
         if (kind === '2' && !b.f) continue;
         // mouldings: a profile (out, up) swept along the edge
         const sweep = (prof, cc, y0) => { for (let j = 1; j < prof.length; j++) { const [o0, u0] = prof[j - 1], [o1, u1] = prof[j], p0 = miter(i, o0), p1 = miter(i, o1), q0 = miter(i + 1, o0), q1 = miter(i + 1, o1); let no = u1 - u0, nu = o0 - o1; const l = Math.hypot(no, nu) || 1; no /= l; nu /= l; T.quad([[p0[0], y0 + u0, p0[1]], [p1[0], y0 + u1, p1[1]], [q1[0], y0 + u1, q1[1]], [q0[0], y0 + u0, q0[1]]], [nx * no, nu, nz * no], [[0, 0], [0, 1], [1, 1], [1, 0]], cc, [0, 0, 0, -1], PL, PL); } };
-        if (fancy && b.k !== 'public') { sweep([[0, -.62], [.05, -.6], [.05, -.42], [.16, -.36], [.2, -.24], [.34, -.2], [.38, -.02]], trim, top); if (b.f) sweep([[.38, -.02], [.38, .03], [0, .06]], trim, top); }
+        if (ph) { if (b.f) sweep([[0, -.12], [.16, -.1], [.16, .1], [-.2, .1]], trim, top); } else if (fancy && b.k !== 'public') { sweep([[0, -.62], [.05, -.6], [.05, -.42], [.16, -.36], [.2, -.24], [.34, -.2], [.38, -.02]], trim, top); if (b.f) sweep([[.38, -.02], [.38, .03], [0, .06]], trim, top); }
         else if (b.f) sweep([[.0, -.32], [.09, -.3], [.09, .12], [-.2, .12]], trim, top);
         if (!b.f) { const o = fancy ? .5 : .42, dn = -o * b.t; sweep([[0, fancy ? -.05 : dn * .3], [o, dn - .03], [o + .1, dn - .02], [o + .12, dn + .1], [o, dn + .11]], [.2, .19, .18], top); sweep([[o, dn + .1], [0, .1]], roofTint(b), top); }
       }
     });
     // ---- roof
-    const [v0, f0, nf, ng] = b.ri, ro = get(roofs, cx, cz, () => ({ p: [], n: [], c: [], l: [] })), rc = roofTint(b), layer = b.f ? 3 : h(11) < .16 && b.k !== 'house' ? 10 : h(12) < .45 ? 9 : 11, P = (t) => { const o = (v0 + R.f[t]) * 3; return [cx + R.v[o] / 50, top + R.v[o + 2] / 100 + (b.f ? .02 : .1), cz + R.v[o + 1] / 50]; };
+    const [v0, f0, nf, ng] = b.ri, ro = get(roofs, cx, cz, () => ({ p: [], n: [], c: [], l: [] })), rc = roofTint(b), layer = b.f ? 3 : b.k === 'church' ? 9 : h(11) < .16 && b.k !== 'house' ? 10 : h(12) < .45 ? 9 : 11, P = (t) => { const o = (v0 + R.f[t]) * 3; return [cx + R.v[o] / 50, top + R.v[o + 2] / 100 + (b.f ? .02 : .1), cz + R.v[o + 1] / 50]; };
     for (let t = f0; t < f0 + nf; t += 3) { let x = P(t), y = P(t + 1), z = P(t + 2); let u = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], w = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (m[1] < 0) { [y, z] = [z, y]; m = m.map((q) => -q); } const l = Math.hypot(...m) || 1; for (const q of [x, y, z]) { ro.p.push(...q); ro.n.push(m[0] / l * 127, m[1] / l * 127, m[2] / l * 127); ro.c.push(rc[0] * 255, rc[1] * 255, rc[2] * 255); ro.l.push(layer); } }
     for (let t = f0 + nf; t < f0 + nf + ng; t += 3) { // gable walls
       let x = P(t), y = P(t + 1), z = P(t + 2); const ap = [x, y, z].sort((p, q) => q[1] - p[1])[0], [p, s] = [x, y, z].filter((q) => q !== ap), dx = s[0] - p[0], dz = s[2] - p[2], L = Math.hypot(dx, dz) || 1; let nx = dz / L, nz = -dx / L; const mid = [(p[0] + s[0]) / 2 + nx * .4, (p[2] + s[2]) / 2 + nz * .4]; if (inside(b.o, mid)) { nx = -nx; nz = -nz; }
@@ -77,6 +89,7 @@ export function buildBuildings(city, tex, q) {
   const put = (g, mat) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); };
   for (const t of tiles.values()) put(t.geo(), wm);
   for (const r of roofs.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(r.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(r.n), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(r.c.map((x) => Math.min(255, x))), 3, true)); g.setAttribute('lay', new THREE.BufferAttribute(new Uint8Array(r.l), 1)); put(g, rm); }
+  const pm = photo.mesh(tex); if (pm) group.add(pm);
   city.roofs = null; return { group, colliders: new Float32Array(colliders), onRoof, facades };
 }
 const tc = new THREE.Color(); function roofTint(b) { tc.set(b.rc); return b.f ? [.36, .355, .34] : [tc.r, tc.g, tc.b]; }

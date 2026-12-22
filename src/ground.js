@@ -41,7 +41,7 @@ diffuseColor.rgb = mix( mix( a2, a1, lawn ), a3, path ); gN = mix( mix( n2, n1, 
   }
   // ---- streets
   const smat = lit(new THREE.MeshStandardMaterial({ roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { key: 'street', uniforms: { tAlb: uni.tAlb, tNor: uni.tNor }, vertexHead: 'attribute float lay; flat varying float vL;', vertex: 'vL = lay;', head: `${TEX}\nflat varying float vL;`, map: `
-float side = step( 15.5, vL ), l = vL - 16. * side; vec2 p = mix( vCW.xz, vec2( vCW.x + vCW.z, vCW.y ), side ); float sc = l < .5 ? 5.2 : l < 1.5 ? 2.4 : l < 2.5 ? 2.6 : l < 3.5 ? 1.7 : l < 4.5 ? 4. : 3.1;
+float side = step( 15.5, vL ), l = vL - 16. * side; vec2 p = mix( vCW.xz, vec2( vCW.x + vCW.z, vCW.y ), side ); float sc = l < .5 ? 5.2 : l < 1.5 ? 2.3 : l < 2.5 ? 1.75 : l < 3.5 ? 1.7 : l < 4.5 ? 4. : 3.1;
 vec3 a; surf( p, l, sc, l < .5 ? .7 : l > 1.5 && l < 2.5 ? 1.7 : 1., a, gN, gR ); float big = vnoise( vCW.xz / 13. ), mid = vnoise( vCW.xz / 2.7 );
 if ( l < .5 ) { vec3 b, n; float r; surf( vCW.zx * .83 + 7.3, 0., 8.7, .5, b, n, r ); a = mix( a, b, .5 ) * mix( .84, 1.12, big ) * mix( .94, 1.05, mid ); a *= 1. - .16 * smoothstep( .72, .78, vnoise( vCW.xz / vec2( 7., 9. ) + 31. ) ); }
 else a *= mix( .86, 1.08, big ) * mix( .95, 1.04, mid );
@@ -83,7 +83,7 @@ export function resample(p, step) {
 }
 
 function markings(city) {
-  const G = city.ground, W = [.86, .86, .83], RED = [.42, .1, .075], tiles = new Map(), rails = new Rib(), y = (x, z) => G.at(x, z) + .035;
+  const G = city.ground, W = [.86, .86, .83], RED = [.055, .2, .135], tiles = new Map(), rails = new Rib(), y = (x, z) => G.at(x, z) + .035;
   const rib = (p) => { const k = `${Math.floor(p[0] / 420)},${Math.floor(p[1] / 420)}`; if (!tiles.has(k)) tiles.set(k, new Rib()); return tiles.get(k); };
   // junctions = graph nodes with three or more car roads
   const deg = new Map(), car = (e) => CAR.has(city.roads[e[2]].t); for (const e of city.edges) if (car(e)) for (const n of [e[0], e[1]]) deg.set(n, (deg.get(n) || 0) + 1);
@@ -103,7 +103,7 @@ function markings(city) {
 }
 
 function bridges(city) {
-  const R = new Rib(), G = city.ground, ASPH = [.095, .095, .1], CONC = [.42, .4, .37], IRON = [.03, .045, .04], RED = [.26, .07, .055];
+  const R = new Rib(), G = city.ground, ASPH = [.095, .095, .1], CONC = [.42, .4, .37], IRON = [.03, .045, .04], RED = [.06, .2, .14];
   for (const r of city.roads) {
     if (!r.b) continue; const p = resample(r.p, 4), n = p.length, hw = r.w / 2, y = (k) => r.b[0] + (r.b[1] - r.b[0]) * k / (n - 1) + .06, top = r.t === 'cycleway' ? RED : CAR.has(r.t) ? ASPH : CONC;
     G.addDeck({ w: r.w + .4, pts: p.map(([x, z], k) => [x, y(k), z]) }); R.strip(p, r.w, 0, (x, z, k) => y(k), top); const side = [[], []];
