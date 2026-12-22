@@ -4,7 +4,7 @@
 #   public/data/terrain.bin  Int16 terrain heights (cm above data.terrain.min), row-major, north row first
 # x points east and z points south (three.js convention); ORIGIN in tools/area.py is (0, 0).
 # Usage: .venv/bin/python tools/build.py
-import json, math, pathlib, re, sys, zlib
+import gzip, json, math, pathlib, re, sys, zlib
 import numpy as np
 import tifffile
 import mapbox_earcut as earcut
@@ -23,7 +23,7 @@ R = 6378137.0
 LAT0, LON0 = ORIGIN
 KX = R * math.cos(math.radians(LAT0)) * math.pi / 180
 KZ = R * math.pi / 180
-TERRAIN_STEP = 6.0
+TERRAIN_STEP = 5.0
 
 
 def proj(lat, lon):
@@ -356,12 +356,15 @@ def roof_mesh(poly, roof, pitch, cap=9.0):
         idx += [base + i for i in pi]
     return v, idx, rh
 
-# Hand-checked landmarks, by OSM id: wall height, roof pitch/cap, and extra parts drawn by src/landmarks.js.
+# Hand-checked landmarks, by OSM id. "model" replaces the generated building with a Blender model (tools/blender/props.py).
 LANDMARKS = {
-    # St. Michael's: Gothic hall church, neo-Gothic tower (1837-1862, 76 m + cross) on the north side
-    12141980: dict(wall=19.0, pitch=56, cap=17.0, kind='church',
-                   extra=[dict(type='gothic_tower', x=0.0, z=-31.0, w=11.0, h=50.0, top=80.0)]),
+    12141980: dict(wall=17.5, tan=1.45, kind='church', extra=[('st_michael_tower', 0.0, -31.0, 0.0, 1.0)]),   # St. Michael's
+    202370084: dict(model='cathedral', front=(-1, .25)),      # Orthodox cathedral, portico to the west
+    202370085: dict(wall=17.0, flat=True, kind='public', front_model='theatre', front=(-.35, -1)),   # National Theatre
+    16837461: dict(wall=9.0, kind='stone'),                   # Tailors' Bastion
 }
+# churches that get the generic Baroque tower: id -> (scale, number of towers)
+TOWERS = {202294672: (.62, 1), 202393309: (.95, 2), 202393354: (.95, 1), 207480864: (1.0, 1), 237812560: (.9, 1)}
 
 # ---------------------------------------------------------------- roads
 
@@ -426,212 +429,218 @@ def area_kind(tags):
 # ---------------------------------------------------------------- main
 
 
+def facing(p, want):
+    """Local frame of a footprint: centre, unit axis pointing to the end that looks most towards `want`, length, width."""
+    q = list(p.minimum_rotated_rectangle.exterior.coords); best = None
+    for a, b in ((0, 1), (1, 2)):
+        dx, dz = q[b][0] - q[a][0], q[b][1] - q[a][1]; L = math.hypot(dx, dz); W = math.dist(q[(a + 1) % 4], q[(b + 1) % 4])
+        for s in (1, -1):
+            d = (s * dx / L * want[0] + s * dz / L * want[1]) / math.hypot(*want)
+            if best is None or d > best[0]: best = (d, s * dx / L, s * dz / L, L, W)
+    c = p.minimum_rotated_rectangle.centroid; return c.x, c.y, best[1], best[2], best[3], best[4]
+
+
 def main():
+    import city as C
+    import shapely
+    from shapely.strtree import STRtree
     OUT.mkdir(parents=True, exist_ok=True)
     els = json.loads((ROOT / 'raw' / 'osm.json').read_text())['elements']
-    hgrid, tmeta = build_terrain()
-    ter = Terrain(hgrid, tmeta)
-    print('terrain', tmeta['nx'], 'x', tmeta['nz'], 'min', tmeta['min'], 'max', round(tmeta['max'], 1))
-
-    node_way = {}
-    for el in els:
-        if el['type'] == 'way' and 'highway' in el.get('tags', {}):
-            for i, nid in enumerate(el.get('nodes', [])):
-                node_way.setdefault(nid, (el, i))
-
-    buildings, roads, areas, landmarks = [], [], [], []
-    bpolys = []
-    bridges = []
-    stats = {'roof': {}, 'kind': {}}
+    h0, tm = build_terrain()
     play_big = PLAY.buffer(60)
+    CAR = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'living_street', 'unclassified', 'service', 'motorway', 'trunk'}
+    # ---- water first: it shapes the terrain
+    areas = []
     for el in els:
-        tags = el.get('tags', {})
-        if not tags:
-            continue
-        if 'building' in tags and tags.get('building') not in ('no',) and el['type'] in ('way', 'relation') \
-                and not tags.get('building:part'):
-            g = element_polygon(el)
-            for p in polys_of(g):
-                p = p.simplify(0.2, preserve_topology=True)
-                if p.area < 8 or not play_big.intersects(p):
-                    continue
-                p = polys_of(p.buffer(0))
-                if not p:
-                    continue
-                p = max(p, key=lambda q: q.area)
-                sh = building_shape(el, tags, p)
-                pitch = math.radians(38 if sh['kind'] in ('core', 'church') else 30)
-                cap = 9.0
-                lm = LANDMARKS.get(el['id'])
-                if lm:
-                    sh.update(wall=lm['wall'], kind=lm['kind'], roof='hip', lv=max(1, round(lm['wall'] / sh['fh'])))
-                    pitch, cap = math.radians(lm['pitch']), lm['cap']
-                    for ex in lm.get('extra', []):
-                        landmarks.append(dict(ex, y=ter.at(ex['x'], ex['z'])))
-                try:
-                    rv, ri, rh = roof_mesh(p, sh['roof'], pitch, cap)
-                except Exception as e:  # odd footprints: fall back to a flat roof
-                    rv, ri, rh = roof_mesh(p, 'flat', pitch)
-                ext, holes = ring_list(p)
-                pts = list(p.exterior.coords)
-                ys = [ter.at(x, z) for x, z in pts]
-                buildings.append({
-                    'id': el['id'], 'o': flat(ext), 'h': [flat(hh) for hh in holes],
-                    'y': r2(min(ys)), 'yt': r2(sum(ys) / len(ys)), 'wh': r2(sh['wall']), 'lv': sh['lv'],
-                    'fh': sh['fh'], 'k': sh['kind'], 'c': sh['col'], 'rc': sh['rcol'], 'r': sh['roof'],
-                    'rv': rv, 'ri': ri, 'n': tags.get('name', '')})
-                bpolys.append(p)
-                stats['roof'][sh['roof']] = stats['roof'].get(sh['roof'], 0) + 1
-                stats['kind'][sh['kind']] = stats['kind'].get(sh['kind'], 0) + 1
-            continue
-        if el['type'] == 'way' and 'highway' in tags:
-            info = road_info(tags)
-            pts = way_coords(el)
-            if info and len(pts) >= 2 and play_big.intersects(LineString(pts)):
-                r = {'p': flat(pts), 'w': info['w'], 't': info['t'], 'n': tags.get('name', ''),
-                     'c': info['cyc'], 's': info['s'], 'o': int(info['ow']), 'l': info['lanes']}
-                if tags.get('bridge') and tags['bridge'] != 'no':
-                    y0, y1 = ter.at(*pts[0]), ter.at(*pts[-1])
-                    r['b'] = [r2(y0), r2(y1)]
-                    bridges.append(LineString(pts).buffer(info['w'] / 2 + 1.5))
-                if tags.get('layer'):
-                    r['ly'] = int(num(tags['layer']) or 0)
-                roads.append(r)
-        if el['type'] == 'way' and tags.get('railway') == 'tram':
-            pts = way_coords(el)
-            if len(pts) >= 2:
-                roads.append({'p': flat(pts), 'w': 1.435, 't': 'tram', 'n': '', 'c': 0, 's': '', 'o': 0, 'l': 0})
-        k = area_kind(tags)
-        if k and el['type'] in ('way', 'relation'):
-            g = element_polygon(el)
-            if g is not None:
-                g = g.intersection(play_big)
-                for p in polys_of(g):
-                    p = p.simplify(0.3, preserve_topology=True)
-                    if p.area < 4:
-                        continue
-                    ext, holes = ring_list(p)
-                    a = {'k': k, 'o': flat(ext), 'h': [flat(h) for h in holes]}
-                    if k == 'water':
-                        ys = sorted(ter.at(x, z) for x, z in list(p.exterior.coords)[::3] + [(p.centroid.x, p.centroid.y)])
-                        a['y'] = r2(ys[len(ys) // 10] - 0.6)
-                    areas.append(a)
-
-    # drop duplicate footprints (a way and a relation for the same building, or two overlapping
-    # outlines): identical walls z-fight. Keep the bigger outline.
-    from shapely.strtree import STRtree
-    tree = STRtree(bpolys)
-    order = sorted(range(len(buildings)), key=lambda i: -bpolys[i].area)
-    kept = set()
-    for i in order:
-        p = bpolys[i]
-        dup = any(j in kept and p.intersection(bpolys[j]).area > 0.8 * min(p.area, bpolys[j].area)
-                  for j in tree.query(p))
-        if not dup:
-            kept.add(i)
-    print('duplicates dropped', len(buildings) - len(kept))
-    buildings = [buildings[i] for i in sorted(kept)]
-    bpolys = [bpolys[i] for i in sorted(kept)]
-
-    # water you cannot ride into: water minus bridges
-    water = unary_union([Polygon(list(zip(a['o'][::2], a['o'][1::2]))) for a in areas if a['k'] == 'water'])
-    wcol = water.difference(unary_union(bridges)) if bridges else water
-    water_coll = []
-    for p in polys_of(wcol.buffer(-1.0)):
-        p = p.simplify(0.8)
-        if p.area > 10:
-            ext, holes = ring_list(p)
-            water_coll.append({'o': flat(ext), 'h': [flat(h) for h in holes]})
-
-    # trees: mapped trees + tree rows + scattered trees in parks and woods
-    bunion = prep(unary_union(bpolys).buffer(2.5))
-    paths = prep(unary_union([LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + 1.2)
-                              for r in roads]))
-    trees = []
+        tags = el.get('tags') or {}
+        k = area_kind(tags) if el['type'] != 'node' else None
+        if not k or tags.get('building') or tags.get('tunnel') == 'culvert': continue
+        g = element_polygon(el)
+        if g is None: continue
+        for p in polys_of(g.intersection(play_big)):
+            p = p.simplify(0.25, preserve_topology=True)
+            if p.area >= 4: areas.append((k, p))
+    water = [p for k, p in areas if k == 'water']
+    h, level = C.carve(h0, tm, water)
+    dry = ~shapely.contains_xy(shapely.union_all(water).buffer(6), *np.meshgrid(tm['x0'] + np.arange(tm['nx']) * tm['step'], tm['z0'] + np.arange(tm['nz']) * tm['step']))
+    hb = ndimage.gaussian_filter(np.where(dry, h, 0), 5) / np.maximum(ndimage.gaussian_filter(dry.astype(float), 5), 1e-6); hb = np.where(dry, h, hb)
+    tm['min'] = float(np.floor(h.min())); tm['max'] = float(h.max()); q = np.round((h - tm['min']) * 100).astype('<i2'); h = q / 100. + tm['min']; (OUT / 'terrain.bin').write_bytes(gzip.compress(q.tobytes(), 9))
+    ter = Terrain(h, tm); tb = Terrain(hb, tm); dr = C.Drape(h, tm); print('terrain', tm)
+    # ---- buildings
+    B = []
     for el in els:
-        tags = el.get('tags', {})
+        tags = el.get('tags') or {}
+        if 'building' not in tags or tags['building'] == 'no' or el['type'] == 'node' or tags.get('building:part'): continue
+        for p in polys_of(element_polygon(el)):
+            p = p.simplify(0.2, preserve_topology=True)
+            if p.area < 8 or not play_big.intersects(p): continue
+            p = max(polys_of(p.buffer(0)) or [None], key=lambda q: q.area if q else 0)
+            if p: B.append((el, tags, p))
+    tree = STRtree([b[2] for b in B]); kept = set()
+    for i in sorted(range(len(B)), key=lambda i: -B[i][2].area):
+        p = B[i][2]
+        if not any(j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area) for j in tree.query(p)): kept.add(i)
+    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; tree = STRtree(bp)
+    # ---- roads
+    roads, graph_w = [], []
+    for el in els:
+        tags = el.get('tags') or {}
+        if el['type'] != 'way': continue
+        if tags.get('railway') == 'tram' and len(el['geometry']) > 1: roads.append({'p': flat(way_coords(el)), 'w': 1.435, 't': 'tram', 'n': '', 'c': 0, 's': '', 'o': 0, 'l': 0}); continue
+        if 'highway' not in tags: continue
+        info = road_info(tags); pts = way_coords(el)
+        if not info or len(pts) < 2 or not play_big.intersects(LineString(pts)): continue
+        r = {'p': flat(pts), 'w': info['w'], 't': info['t'], 'n': tags.get('name', ''), 'c': info['cyc'], 's': info['s'], 'o': int(info['ow']), 'l': info['lanes'], '_id': el['id'], '_nodes': el['nodes']}
+        if tags.get('trolley_wire') == 'yes': r['tw'] = 1
+        if tags.get('bridge', 'no') != 'no': r['b'] = [r2(tb.at(*pts[0])), r2(tb.at(*pts[-1]))]
+        if num(tags.get('layer')) and not r.get('b'): r['ly'] = int(num(tags['layer']))
+        roads.append(r)
+    core = CORE; surf, road_p, raised = C.streets(roads, areas, bp, water, PLAY, CAR, core)
+    chunks, covered = C.ground_mesh(surf, road_p, raised, dr, PLAY)
+    # water surface, following the valley
+    wt = unary_union(water).buffer(.8).intersection(PLAY); P, T = C.Drape(level, tm).cells(wt, None); y = C.Drape(level, tm).y(P, T); W3 = np.concatenate([P[..., :1], y[..., None], P[..., 1:]], -1).reshape(-1, 3); W3 = W3.reshape(-1, 3, 3); nn = np.cross(W3[:, 1] - W3[:, 0], W3[:, 2] - W3[:, 0]); fl = nn[:, 1] < 0; W3[fl] = W3[fl][:, [0, 2, 1]]
+    C.pack(OUT / 'ground.bin', chunks + [dict(water=1, p=W3.astype('<f4').ravel())], dict(layers=C.LAYERS, covered=''.join('1' if c else '0' for c in covered.ravel()) if False else None))
+    (OUT / 'covered.bin').write_bytes(np.packbits(covered.ravel()).tobytes())
+    # ---- building records: heights, facade edges, roofs
+    street = unary_union([road_p, raised.intersection(core.buffer(60))]); shapely.prepare(street); out, jobs, landmarks, solids = [], [], [], []
+    stats = {}
+    for (el, tags, p) in B:
+        sh = building_shape(el, tags, p); lm = LANDMARKS.get(el['id'], {}); cx, cz = p.centroid.x, p.centroid.y
+        if lm.get('wall'): sh.update(wall=lm['wall'], kind=lm['kind'], roof='flat' if lm.get('flat') else 'hip', lv=max(1, round(lm['wall'] / sh['fh'])))
+        if lm.get('kind') == 'stone': sh.update(col='#b9ab90')
+        pts = list(p.exterior.coords); ys = [ter.at(x, z) for x, z in pts]
+        for n, x, z, rot, k in lm.get('extra', []): landmarks.append(dict(m=n, x=x, z=z, y=r2(ter.at(x, z)), r=rot, k=k, c=5.6))
+        if lm.get('model'):
+            x, z, dx, dz, L, W = facing(p, lm['front']); landmarks.append(dict(m=lm['model'], x=r2(x), z=r2(z), y=r2(max(ys) - .4), r=round(math.atan2(dx, dz), 4), k=round(min(L / 46, W / 24) * 1.02, 3))); solids.append((p, max(ys) + 18)); out.append(dict(id=el['id'], hide=1, o=flat(ring_list(p)[0]), h=[], y=r2(min(ys)), yt=r2(max(ys)), wh=18, k='church')); jobs.append(None); continue
+        if lm.get('front_model'):
+            x, z, dx, dz, L, W = facing(p, lm['front']); landmarks.append(dict(m=lm['front_model'], x=r2(x + dx * (L / 2 - 1.2)), z=r2(z + dz * (L / 2 - 1.2)), y=r2(ter.at(x + dx * L / 2, z + dz * L / 2)), r=round(math.atan2(dx, dz), 4), k=round(W / 34.5, 3), front=1))
+        if el['id'] in TOWERS:
+            k, n = TOWERS[el['id']]; r0 = min((r for r in roads if r['t'] in CAR | {'pedestrian'}), key=lambda r: LineString(list(zip(r['p'][::2], r['p'][1::2]))).distance(p)); q = LineString(list(zip(r0['p'][::2], r0['p'][1::2]))); q = q.interpolate(q.project(Point(cx, cz))); x, z, dx, dz, L, W = facing(p, (q.x - cx, q.y - cz)); f = L / 2 - 3.6 * k
+            if W > L: pass
+            for sgn in ((0,) if n == 1 else (1, -1)): o = sgn * (W / 2 - 3.7 * k); tx, tz = x + dx * f - dz * o, z + dz * f + dx * o; landmarks.append(dict(m='church_tower', x=r2(tx), z=r2(tz), y=r2(ter.at(tx, tz)), r=round(math.atan2(dx, dz), 4), k=k, c=3.7 * k))
+        ext, holes = ring_list(p); fl = []
+        for ring in [ext, *holes]:
+            e = ''
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1; mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; nx, nz = dz / L, -dx / L; pt = Point(mx + nx * .5, mz + nz * .5)
+                party = any(bp[j] is not p and bp[j].contains(pt) for j in tree.query(pt)); e += '2' if party else '0' if street.distance(Point(mx + nx, mz + nz)) < 9 else '1'
+            fl.append(e)
+        yt = sum(ys) / len(ys); rec = dict(id=el['id'], o=flat(ext), h=[flat(x) for x in holes], y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=sh['col'], rc=sh['rcol'], e=fl)
+        if tags.get('name'): rec['n'] = tags['name']
+        roof = sh['roof']; tan = lm.get('tan') or {'core': .72, 'church': 1.0, 'house': .62, 'mid': .6}.get(sh['kind'], .55); short = min(facing(p, (1, 0))[4:])
+        if roof == 'hip': tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); jobs.append([round(tan, 3), sh['kind'] in ('house', 'core', 'mid', 'church') and seed(el['id'], 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]]); rec['t'] = round(tan, 3)
+        else: jobs.append(None); rec['f'] = 1 if roof == 'flat' else 2
+        solids.append((p, yt + sh['wall'] + (short / 4 * tan if roof == 'hip' else 0))); out.append(rec); stats[sh['kind']] = stats.get(sh['kind'], 0) + 1
+    R = C.roofs([j for j in jobs if j]); it = iter(R); verts, faces, gab, off = [], [], [], []
+    for rec, j in zip(out, jobs):
+        r = next(it) if j else None
+        if j and r is None: rec['f'] = 1; rec.pop('t')
+        if not r:
+            if rec.get('hide'): rec['ri'] = [0, 0, 0, 0]; off.append(0); continue
+            p = Polygon(list(zip(rec['o'][::2], rec['o'][1::2])), [list(zip(x[::2], x[1::2])) for x in rec['h']]); v, ix = triangulate(p); r = dict(v=[c for x, z in v for c in (x, z, 0)], f=[ix[i:i + 3] for i in range(0, len(ix), 3)], g=[])
+        v0, f0 = len(verts) // 3, len(faces); ox, oz = rec['o'][0], rec['o'][1]; V = r['v']; verts += [c for i in range(0, len(V), 3) for c in (round((V[i] - ox) * 50), round((V[i + 1] - oz) * 50), round(V[i + 2] * 100))]
+        for f in r['f']:
+            if len(f) == 3: faces += f
+            else:
+                # triangulate the (possibly concave) roof face in plan
+                a = np.array([[V[k * 3], V[k * 3 + 1]] for k in f]); ix = earcut.triangulate_float64(a, np.array([len(f)], np.uint32)); faces += [f[int(k)] for k in ix]
+        n = len(faces) - f0
+        for f in r['g']: faces += f
+        rec['ri'] = [v0, f0, n, len(faces) - f0 - n]
+    C.pack(OUT / 'roofs.bin', [dict(v=np.array(verts, '<i2'), f=np.array(faces, '<u2'))], {}); print('buildings', len(out), stats, 'landmarks', [(l['m'], l['x'], l['z'], l['k']) for l in landmarks])
+    # ---- trees
+    bun = unary_union(bp).buffer(2.2); shapely.prepare(bun); hard = unary_union([road_p, unary_union([LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + .6) for r in roads if r['t'] not in CAR]), unary_union(water).buffer(1)]); shapely.prepare(hard); trees = []; mapped = 0
+    for el in els:
+        tags = el.get('tags') or {}
         if el['type'] == 'node' and tags.get('natural') == 'tree':
             x, z = proj(el['lat'], el['lon'])
-            if PLAY.contains(Point(x, z)):
-                trees.append([r2(x), r2(z), round(0.8 + seed(el['id']) * 0.5, 2), 0])
+            if PLAY.contains(Point(x, z)) and not shapely.contains_xy(road_p, x, z): trees.append([r2(x), r2(z), round(.62 + seed(el['id']) * .5, 2), 1 if tags.get('leaf_type') == 'needleleaved' else 0]); mapped += 1
         elif el['type'] == 'way' and tags.get('natural') == 'tree_row':
-            line = LineString(way_coords(el))
-            n = max(1, int(line.length / 8))
-            for i in range(n + 1):
-                pt = line.interpolate(i / n, normalized=True)
-                trees.append([r2(pt.x), r2(pt.y), round(0.75 + seed(el['id'], i) * 0.4, 2), 0])
-    rng = np.random.default_rng(7)
-    occupied = [Point(t[0], t[1]).buffer(4) for t in trees]
-    taken = prep(unary_union(occupied)) if occupied else None
-    for a in areas:
-        if a['k'] not in ('park', 'wood', 'grass'):
-            continue
-        p = Polygon(list(zip(a['o'][::2], a['o'][1::2])), [list(zip(h[::2], h[1::2])) for h in a['h']])
-        if not p.is_valid:
-            p = p.buffer(0)
-        spacing = {'park': 11, 'wood': 7, 'grass': 26}[a['k']]
-        if p.area < spacing * spacing * 1.5:
-            continue
-        pp = prep(p)
-        minx, minz, maxx, maxz = p.bounds
-        for x in np.arange(minx, maxx, spacing):
-            for z in np.arange(minz, maxz, spacing):
-                jx, jz = x + rng.uniform(-0.45, 0.45) * spacing, z + rng.uniform(-0.45, 0.45) * spacing
-                pt = Point(jx, jz)
-                if not pp.contains(pt) or bunion.contains(pt) or paths.contains(pt) or (taken and taken.contains(pt)):
-                    continue
-                if a['k'] == 'grass' and rng.random() < 0.5:
-                    continue
-                kind = 1 if (a['k'] == 'wood' and rng.random() < 0.3) else 0
-                trees.append([r2(jx), r2(jz), round(0.8 + rng.random() * 0.7, 2), kind])
-
-    # street furniture and points of interest
-    props = {'bench': [], 'lamp': [], 'crossing': [], 'signal': [], 'art': [], 'stop': [], 'bin': [], 'bikepark': [],
-             'shop': []}
+            l = LineString(way_coords(el)); n = max(1, int(l.length / 8))
+            for i in range(n + 1): pt = l.interpolate(i / n, normalized=True); trees.append([r2(pt.x), r2(pt.y), round(.65 + seed(el['id'], i) * .35, 2), 0]) if PLAY.contains(pt) else None
+    rng = np.random.default_rng(7); have = STRtree([Point(t[0], t[1]) for t in trees]); extra = []
+    for k, p in areas:
+        sp = {'park': 12, 'wood': 7.5, 'grass': 25}.get(k)
+        if not sp or p.area < sp * sp * 1.5: continue
+        p = p.intersection(PLAY); x0, z0, x1, z1 = p.bounds if not p.is_empty else (0, 0, 0, 0)
+        for x in np.arange(x0, x1, sp):
+            for z in np.arange(z0, z1, sp):
+                a, b = x + rng.uniform(-.45, .45) * sp, z + rng.uniform(-.45, .45) * sp
+                if k == 'grass' and rng.random() < .55 or not shapely.contains_xy(p, a, b) or shapely.contains_xy(bun, a, b) or shapely.contains_xy(hard, a, b) or len(have.query(Point(a, b), 'dwithin', 5)): continue
+                extra.append([r2(a), r2(b), round(.65 + rng.random() * .55, 2), 1 if k == 'wood' and rng.random() < .3 else 0])
+    trees += extra; C.light((XMIN, ZMIN, XMAX, ZMAX), dr, solids, trees)
+    # ---- surface height classes for the wheels, 0.8 m per pixel
+    s8 = C.raster([(raised, 200), (road_p, 60)], (XMIN, ZMIN, XMAX, ZMAX), .8, 0); from PIL import Image; Image.fromarray(s8).save(OUT / 'surf.webp', lossless=True, method=6)
+    # ---- things on the street
+    node_way = {n: (r, i) for r in roads if r['t'] in CAR for i, n in enumerate(r.get('_nodes', []))}; props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark')}; shops = []
     for el in els:
-        if el['type'] != 'node':
-            continue
-        tags = el.get('tags', {})
-        x, z = proj(el['lat'], el['lon'])
-        if not PLAY.contains(Point(x, z)):
-            continue
-        hw, am = tags.get('highway'), tags.get('amenity')
-        ang = 0.0
-        if el['id'] in node_way:
-            w, i = node_way[el['id']]
-            pts = way_coords(w)
-            a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-            ang = math.atan2(b[1] - a[1], b[0] - a[0])
-        if hw == 'crossing' and el['id'] in node_way and node_way[el['id']][0]['tags']['highway'] not in ('footway', 'path', 'cycleway', 'steps', 'pedestrian'):
-            info = road_info(node_way[el['id']][0]['tags'])
-            props['crossing'].append([r2(x), r2(z), round(ang, 3), info['w'] if info else 7])
-        elif hw == 'traffic_signals':
-            props['signal'].append([r2(x), r2(z), round(ang, 3)])
-        elif hw == 'street_lamp':
-            props['lamp'].append([r2(x), r2(z)])
-        elif hw == 'bus_stop' or tags.get('railway') == 'tram_stop':
-            props['stop'].append([r2(x), r2(z), tags.get('name', '')])
-        elif am == 'bench':
-            props['bench'].append([r2(x), r2(z), round(seed(el['id']) * 6.28, 2)])
-        elif am == 'waste_basket':
-            props['bin'].append([r2(x), r2(z)])
-        elif am == 'bicycle_parking':
-            props['bikepark'].append([r2(x), r2(z)])
-        elif tags.get('tourism') == 'artwork' or tags.get('historic') in ('memorial', 'monument'):
-            props['art'].append([r2(x), r2(z), tags.get('name', ''), tags.get('artwork_type', tags.get('memorial', ''))])
-        if tags.get('name') and (tags.get('shop') or am in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream')):
-            props['shop'].append([r2(x), r2(z), tags['name'][:28], tags.get('shop') or am])
-
-    city = {
-        'about': 'Cluj-Napoca city centre. Map data (c) OpenStreetMap contributors, ODbL. Elevation: Copernicus GLO-30.',
-        'origin': ORIGIN, 'bounds': [r2(XMIN), r2(ZMIN), r2(XMAX), r2(ZMAX)], 'terrain': tmeta,
-        'core': flat(ring_list(CORE)[0]), 'landmarks': landmarks,
-        'buildings': buildings, 'roads': roads, 'areas': areas, 'water': water_coll, 'trees': trees, 'props': props,
-    }
-    (OUT / 'city.json').write_text(json.dumps(city, separators=(',', ':'), ensure_ascii=False))
-    print('buildings', len(buildings), stats, 'roads', len(roads), 'areas', len(areas), 'trees', len(trees),
-          {k: len(v) for k, v in props.items()}, 'water colliders', len(water_coll))
-    print('city.json', round((OUT / 'city.json').stat().st_size / 1e6, 2), 'MB')
+        if el['type'] != 'node' or not el.get('tags'): continue
+        tags = el['tags']; x, z = proj(el['lat'], el['lon'])
+        if not PLAY.contains(Point(x, z)): continue
+        hw, am = tags.get('highway'), tags.get('amenity'); ang, wd = 0., 7
+        if el['id'] in node_way: r, i = node_way[el['id']]; P_ = list(zip(r['p'][::2], r['p'][1::2])); a, b = P_[max(0, i - 1)], P_[min(len(P_) - 1, i + 1)]; ang = math.atan2(b[1] - a[1], b[0] - a[0]); wd = r['w']
+        if hw == 'crossing' and el['id'] in node_way: props['crossing'].append([r2(x), r2(z), round(ang, 3), wd, int(tags.get('crossing') == 'traffic_signals' or tags.get('crossing:signals') == 'yes')])
+        elif hw == 'traffic_signals' and el['id'] in node_way: props['signal'].append([r2(x), r2(z), round(ang, 3), wd])
+        elif hw == 'street_lamp': props['lamp'].append([r2(x), r2(z)])
+        elif hw == 'bus_stop' or tags.get('railway') == 'tram_stop': props['stop'].append([r2(x), r2(z), tags.get('name', '')])
+        elif am == 'bench': props['bench'].append([r2(x), r2(z), round(math.radians(num(tags['direction'])), 2) if num(tags.get('direction')) is not None else None])
+        elif am == 'waste_basket': props['bin'].append([r2(x), r2(z)])
+        elif am == 'bicycle_parking': props['bikepark'].append([r2(x), r2(z)])
+        elif (tags.get('tourism') == 'artwork' and tags.get('artwork_type') in ('statue', 'bust', 'sculpture')) or tags.get('historic') in ('memorial', 'monument') and tags.get('memorial') not in ('plaque', 'stolperstein', 'stone'): props['art'].append([r2(x), r2(z), tags.get('name', ''), tags.get('artwork_type', tags.get('memorial', ''))])
+        kind = tags.get('shop') or (am if am in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream') else None)
+        if tags.get('name') and kind: shops.append([r2(x), r2(z), tags['name'][:26], kind])
+    landmarks.append(dict(m='matei_corvin', x=24, z=35, y=r2(ter.at(24, 35)), r=0, k=1.0, c=4.4)); props['art'] = [a for a in props['art'] if math.dist(a[:2], (24, 35)) > 12]
+    # ---- parked cars
+    cross = STRtree([Point(c[0], c[1]) for c in props['crossing']]); cnt = {}
+    for r in roads:
+        if r['t'] in CAR:
+            for n in set(r['_nodes']): cnt[n] = cnt.get(n, 0) + 1
+    junc = STRtree([Point(r['p'][2 * i], r['p'][2 * i + 1]) for r in roads if r['t'] in CAR for i, n in enumerate(r['_nodes']) if cnt[n] > 1]); parked = []; pr = np.random.default_rng(11); placed = []
+    def park(x, z, a):
+        if any(math.dist((x, z), q) < 4.6 for q in placed[-6:]) or not PLAY.contains(Point(x, z)): return
+        placed.append((x, z)); parked.append([r2(x), r2(z), round(a, 3), int(pr.choice(4, p=[.42, .27, .23, .08]))])
+    for r in roads:
+        if r['t'] not in ('residential', 'unclassified', 'tertiary', 'living_street') or r['w'] < 6 or r.get('b') or r.get('ly', 0) < 0: continue
+        l = LineString(list(zip(r['p'][::2], r['p'][1::2]))); sides = [1] if r['w'] < 8.6 else [1, -1]; sides = [-s for s in sides] if seed(r['_id'], 3) < .5 and not r['o'] else sides
+        for sd in sides:
+            d = 7.
+            while d < l.length - 7:
+                d += 5.5 + pr.random() * .5
+                if pr.random() > .66 or d > l.length - 7: continue
+                a, b = l.interpolate(d - .5), l.interpolate(d + .5); dx, dz = b.x - a.x, b.y - a.y; n = math.hypot(dx, dz) or 1; dx, dz = dx / n, dz / n; o = (r['w'] / 2 - 1.02) * sd; x, z = a.x - dz * o, a.y + dx * o; pt = Point(x, z)
+                if len(junc.query(pt, 'dwithin', 9)) or len(cross.query(pt, 'dwithin', 7)) or not road_p.contains(pt.buffer(.7)): continue
+                park(x, z, math.atan2(dx * sd, dz * sd) if not r['o'] else math.atan2(dx, dz))
+    for el in els:
+        tags = el.get('tags') or {}
+        if tags.get('amenity') != 'parking' or el['type'] == 'node' or tags.get('building') or tags.get('parking') in ('underground', 'multi-storey'): continue
+        g = element_polygon(el)
+        for p in polys_of(g):
+            x, z, dx, dz, L, W = facing(p, (1, .3)); inner = p.buffer(-.4)
+            for u in np.arange(-L / 2 + 2, L / 2 - 1, 2.6):
+                for v in np.arange(-W / 2 + 2.6, W / 2 - 2, 8.2 if W > 14 else 6):
+                    a, b = x + dx * u - dz * v, z + dz * u + dx * v
+                    if pr.random() < .62 and inner.contains(Point(a, b)) and not bun.contains(Point(a, b)): placed.append((a, b)); parked.append([r2(a), r2(b), round(math.atan2(-dz, dx) + (math.pi if pr.random() < .5 else 0), 3), int(pr.choice(4, p=[.42, .27, .25, .06]))]) if PLAY.contains(Point(a, b)) else None
+    # ---- road graph for traffic and routes: split the ways at shared nodes
+    nid, nodes, edges = {}, [], []
+    def node(n, x, z):
+        if n not in nid: nid[n] = len(nodes); nodes.append([r2(x), r2(z)])
+        return nid[n]
+    allcnt = {}
+    for r in roads:
+        for n in r.get('_nodes', []): allcnt[n] = allcnt.get(n, 0) + 1
+    for ri, r in enumerate(roads):
+        if r['t'] == 'tram': continue
+        P_ = list(zip(r['p'][::2], r['p'][1::2])); s0 = 0
+        for i in range(1, len(P_)):
+            if i == len(P_) - 1 or allcnt[r['_nodes'][i]] > 1: edges.append([node(r['_nodes'][s0], *P_[s0]), node(r['_nodes'][i], *P_[i]), ri, s0, i]); s0 = i
+    for r in roads: r.pop('_id', None); r.pop('_nodes', None)
+    waters = []; bridges = unary_union([LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + .4, cap_style='square') for r in roads if r.get('b')])
+    for p in polys_of(unary_union(water).buffer(1.2).difference(bridges)):
+        p = p.simplify(.6)
+        if p.area > 10: waters.append({'o': flat(ring_list(p)[0]), 'h': [flat(x) for x in ring_list(p)[1]]})
+    city = {'about': 'Cluj-Napoca city centre. Map data (c) OpenStreetMap contributors, ODbL. Elevation: Copernicus GLO-30.', 'origin': ORIGIN, 'bounds': [r2(XMIN), r2(ZMIN), r2(XMAX), r2(ZMAX)], 'terrain': tm, 'sun': [C.SUN_AZ, C.SUN_EL], 'core': flat(ring_list(CORE)[0]), 'landmarks': landmarks,
+            'buildings': out, 'roads': roads, 'areas': [{'k': k, 'o': flat(ring_list(p)[0]), 'h': [flat(x) for x in ring_list(p)[1]]} for k, p in areas], 'water': waters, 'trees': trees, 'props': props, 'shops': shops, 'parked': parked, 'nodes': nodes, 'edges': edges}
+    (OUT / 'city.bin').write_bytes(gzip.compress(json.dumps(city, separators=(',', ':'), ensure_ascii=False).encode(), 9)); (OUT / 'city.json').unlink(missing_ok=True); print('trees', len(trees), 'of them mapped', mapped, 'parked', len(parked), 'graph', len(nodes), len(edges), {k: len(v) for k, v in props.items()}, 'shops', len(shops)); print('city.bin', round((OUT / 'city.bin').stat().st_size / 1e6, 2), 'MB')
 
 
 if __name__ == '__main__':

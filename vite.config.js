@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   base: './',
-  // ez-tree's source build keeps its bark/leaf textures as separate files (its dist inlines 4 MB of base64)
-  resolve: { alias: { 'ez-tree-src': fileURLToPath(new URL('./node_modules/@dgreenheck/ez-tree/src/lib/index.js', import.meta.url)) } },
-  build: { target: 'es2022', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 },
+  plugins: [{ name: 'ez-tree-without-textures', enforce: 'pre', resolveId(id, from) { if (from?.includes('ez-tree/src/lib') && id.endsWith('./textures')) return at('./src/ez-textures.js'); } }],
+  resolve: { alias: { 'ez-tree-src': at('./node_modules/@dgreenheck/ez-tree/src/lib/index.js') } },
+  optimizeDeps: { exclude: ['ez-tree-src'] },
+  build: { target: 'es2022', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0, rollupOptions: { output: { manualChunks: { three: ['three'], rapier: ['@dimforge/rapier3d-compat'] } } } },
   server: { host: true },
 });

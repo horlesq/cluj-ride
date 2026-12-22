@@ -1,126 +1,40 @@
-// Speed, current street name, the round minimap and the full map (click to ride from there).
+import { CAR } from './ground.js';
+import { SIGHTS } from './game.js';
+// Everything on top of the picture: speed, street name, minimap with route, job card, messages, the big map.
+const $ = (id) => document.getElementById(id), S = 1.4;
+const TYPE = { cycleway: 'Bike path', footway: 'Footpath', path: 'Path', steps: 'Steps', pedestrian: 'Pedestrian street', living_street: 'Shared street' };
 
-const MAP_RES = 1.5; // metres per pixel in the pre-drawn map
-const CAR = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link',
-  'residential', 'living_street', 'unclassified', 'service', 'pedestrian']);
-const TYPE_NAME = { cycleway: 'Bike path', footway: 'Footpath', path: 'Path', steps: 'Steps', pedestrian: 'Pedestrian street', service: 'Service road', living_street: 'Shared street' };
-
-export function drawMap(city) {
-  const [x0, z0, x1, z1] = city.bounds;
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil((x1 - x0) / MAP_RES); cv.height = Math.ceil((z1 - z0) / MAP_RES);
-  const g = cv.getContext('2d');
-  const s = 1 / MAP_RES;
-  g.setTransform(s, 0, 0, s, -x0 * s, -z0 * s);
-  g.fillStyle = '#2b2925'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
-  const ring = (p) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
-  const fill = (a, c) => { g.beginPath(); ring(a.o); for (const h of a.h || []) ring(h); g.fillStyle = c; g.fill('evenodd'); };
-  const AC = { grass: '#34462f', park: '#34462f', wood: '#2f4129', pitch: '#3a4d33', water: '#2c4a5e', plaza: '#4a4640', playground: '#4a4640' };
-  for (const a of city.areas) if (AC[a.k]) fill(a, AC[a.k]);
-  g.lineCap = g.lineJoin = 'round';
-  for (const r of city.roads) {
-    if (r.t === 'tram') continue;
-    g.beginPath(); g.moveTo(r.p[0], r.p[1]);
-    for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]);
-    if (CAR.has(r.t)) { g.lineWidth = Math.max(r.w, 4); g.strokeStyle = r.t === 'pedestrian' ? '#6d665b' : '#8f887c'; }
-    else if (r.t === 'cycleway') { g.lineWidth = 3; g.strokeStyle = '#c0604a'; }
-    else { g.lineWidth = 1.6; g.strokeStyle = '#5f594f'; }
-    g.stroke();
-    if (r.c && CAR.has(r.t)) { g.lineWidth = 1.6; g.strokeStyle = '#c0604a'; g.stroke(); }
-  }
-  for (const b of city.buildings) fill(b, '#5d564c');
-  return cv;
+function drawMap(city) {
+  const [x0, z0, x1, z1] = city.bounds, cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) / S); cv.height = Math.ceil((z1 - z0) / S); const g = cv.getContext('2d'); g.setTransform(1 / S, 0, 0, 1 / S, -x0 / S, -z0 / S); g.fillStyle = '#e9e0cf'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+  const ring = (p) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }, fill = (a, c) => { g.beginPath(); ring(a.o); (a.h || []).forEach(ring); g.fillStyle = c; g.fill('evenodd'); };
+  const C = { grass: '#c3d3a0', park: '#b7cc94', wood: '#a5bf86', pitch: '#b2cf9c', square: '#f3ead9', plaza: '#f3ead9', water: '#8fb9cf' }; for (const k of Object.keys(C)) for (const a of city.areas) if (a.k === k) fill(a, C[k]);
+  for (const b of city.buildings) fill(b, b.n ? '#c9b596' : '#d3c4aa'); g.lineCap = g.lineJoin = 'round'; const ln = (r, w, c) => { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  for (const r of city.roads) if (!CAR.has(r.t) && r.t !== 'tram') ln(r, r.t === 'cycleway' ? 3 : r.t === 'pedestrian' ? 5 : 1.8, r.t === 'cycleway' ? '#d0654e' : '#fbf6ea'); for (const r of city.roads) if (CAR.has(r.t)) ln(r, Math.max(r.w, 4) + 2, '#b9a98e'); for (const r of city.roads) if (CAR.has(r.t)) ln(r, Math.max(r.w, 4), /primary/.test(r.t) ? '#ffd58a' : /secondary|tertiary/.test(r.t) ? '#fff0c4' : '#fffdf6'); return cv;
 }
 
 export class Hud {
-  constructor(city, segments) {
-    this.city = city;
-    this.map = drawMap(city);
-    this.mini = document.getElementById('minimap').getContext('2d');
-    this.speedEl = document.getElementById('speed-n');
-    this.streetEl = document.getElementById('street');
-    this.lastStreet = null;
-    // grid of road segments for the street-name lookup
-    this.seg = segments;
-    this.grid = new Map();
-    for (let i = 0; i < segments.length; i += 5) {
-      const minx = Math.min(segments[i], segments[i + 2]), maxx = Math.max(segments[i], segments[i + 2]);
-      const minz = Math.min(segments[i + 1], segments[i + 3]), maxz = Math.max(segments[i + 1], segments[i + 3]);
-      for (let gx = Math.floor(minx / 25); gx <= Math.floor(maxx / 25); gx++)
-        for (let gz = Math.floor(minz / 25); gz <= Math.floor(maxz / 25); gz++) {
-          const k = gx * 10000 + gz;
-          if (!this.grid.has(k)) this.grid.set(k, []);
-          this.grid.get(k).push(i);
-        }
-    }
-    this.t = 0;
+  constructor(city) {
+    this.city = city; this.map = drawMap(city); this.mini = $('minimap').getContext('2d'); this.grid = new Map(); this.t = this.mt = 0; this.seg = [];
+    city.roads.forEach((r) => { if (r.t === 'tram') return; for (let i = 2; i < r.p.length; i += 2) { const s = [r.p[i - 2], r.p[i - 1], r.p[i], r.p[i + 1], r]; for (let x = Math.floor(Math.min(s[0], s[2]) / 25); x <= Math.floor(Math.max(s[0], s[2]) / 25); x++) for (let z = Math.floor(Math.min(s[1], s[3]) / 25); z <= Math.floor(Math.max(s[1], s[3]) / 25); z++) { const k = x * 4096 + z; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(s); } } });
   }
-
-  nearestRoad(x, z, maxD = 14) {
-    let best = maxD * maxD, bi = -1, bp = null;
-    const gx = Math.floor(x / 25), gz = Math.floor(z / 25), S = this.seg;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      const l = this.grid.get((gx + a) * 10000 + gz + b);
-      if (!l) continue;
-      for (const i of l) {
-        const ax = S[i], az = S[i + 1], dx = S[i + 2] - ax, dz = S[i + 3] - az, L2 = dx * dx + dz * dz || 1;
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
-        const px = ax + dx * t, pz = az + dz * t, d = (px - x) ** 2 + (pz - z) ** 2;
-        const r = this.city.roads[S[i + 4]];
-        // prefer named streets a little
-        const dd = d * (r.n ? 0.7 : 1);
-        if (dd < best) { best = dd; bi = S[i + 4]; bp = [px, pz, Math.atan2(dz, dx)]; }
-      }
-    }
-    return bi < 0 ? null : { road: this.city.roads[bi], p: bp };
+  road(x, z, max = 14, car = false) { let b = max * max, o = null; const n = Math.ceil(max / 25), gx = Math.floor(x / 25), gz = Math.floor(z / 25); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of this.grid.get((gx + i) * 4096 + gz + j) || []) { if (car && !CAR.has(s[4].t) || s[4].ly < 0) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1))), qx = s[0] + dx * t, qz = s[1] + dz * t, d = ((qx - x) ** 2 + (qz - z) ** 2) * (s[4].n ? .7 : 1); if (d < b) { b = d; o = { r: s[4], x: qx, z: qz, h: Math.atan2(dx, dz) }; } } return o; }
+  update(dt, b, game) {
+    this.t -= dt; this.mt -= dt; const k = Math.round(Math.abs(b.v) * 3.6); if (k !== this.k) $('speed-n').textContent = this.k = k; if (this.mt < 0) { this.mt = 1 / 30; this.drawMini(b, game); const s = b.stamina; $('stam').firstChild.style.width = `${s * 100}%`; $('stam').className = b.tired ? 'low' : ''; $('stam').style.opacity = s > .995 ? 0 : 1; }
+    if (this.t < 0) { this.t = .3; const r = this.road(b.pos.x, b.pos.z), n = r ? r.r.n || TYPE[r.r.t] || '' : ''; if (n !== this.n) $('street').textContent = this.n = n; }
   }
-
-  update(dt, bike) {
-    this.speedEl.textContent = Math.round(Math.abs(bike.speed) * 3.6);
-    this.t += dt;
-    if (this.t > 0.25) {
-      this.t = 0;
-      const n = this.nearestRoad(bike.pos.x, bike.pos.z);
-      const name = n ? (n.road.n || TYPE_NAME[n.road.t] || '') : '';
-      if (name !== this.lastStreet) { this.streetEl.textContent = name; this.lastStreet = name; }
-    }
-    this.drawMini(bike);
+  drawMini(b, game) {
+    const g = this.mini, W = 400, [x0, z0] = this.city.bounds, k = 1.55 * S, px = (x) => (x - x0) / S, pz = (z) => (z - z0) / S; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.save(); g.beginPath(); g.arc(200, 200, 197, 0, 7); g.clip(); g.fillStyle = '#e9e0cf'; g.fillRect(0, 0, W, W); g.translate(200, 235); g.rotate(b.h - Math.PI); g.scale(k, k); g.translate(-px(b.pos.x), -pz(b.pos.z)); const r = 190; g.drawImage(this.map, px(b.pos.x) - r, pz(b.pos.z) - r, r * 2, r * 2, px(b.pos.x) - r, pz(b.pos.z) - r, r * 2, r * 2);
+    if (game.route.length) { g.beginPath(); game.route.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z)))); g.lineWidth = 4.2; g.strokeStyle = '#1d6fd6'; g.lineJoin = 'round'; g.stroke(); } g.fillStyle = '#7a3fae'; SIGHTS.forEach((s, i) => { if (game.found.has(i)) return; g.beginPath(); g.arc(px(s[1]), pz(s[2]), 3.6, 0, 7); g.fill(); }); g.restore();
+    if (game.target && game.state !== 'idle') { let dx = game.target.sx - b.pos.x, dz = game.target.sz - b.pos.z; const c = Math.cos(b.h - Math.PI), s = Math.sin(b.h - Math.PI); let u = (dx * c - dz * s) * 1.55, v = (dx * s + dz * c) * 1.55 + 35; const l = Math.hypot(u, v); if (l > 176) { u *= 176 / l; v *= 176 / l; } g.fillStyle = game.state === 'pickup' ? '#1d8be0' : '#e8791c'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(200 + u, 200 + v, 12, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#d2361f'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(200, 212); g.lineTo(214, 251); g.lineTo(200, 242); g.lineTo(186, 251); g.closePath(); g.stroke(); g.fill();
   }
-
-  drawMini(bike) {
-    const g = this.mini, W = g.canvas.width, [x0, z0] = this.city.bounds;
-    g.save();
-    g.clearRect(0, 0, W, W);
-    g.beginPath(); g.arc(W / 2, W / 2, W / 2, 0, Math.PI * 2); g.clip();
-    g.fillStyle = '#2b2925'; g.fillRect(0, 0, W, W);
-    const k = 0.75 * MAP_RES; // canvas px per map px (shows ~270 m across)
-    g.translate(W / 2, W / 2);
-    g.rotate(bike.heading);
-    g.scale(k, k);
-    g.drawImage(this.map, -(bike.pos.x - x0) / MAP_RES, -(bike.pos.z - z0) / MAP_RES);
-    g.restore();
-    g.fillStyle = '#e0a458';
-    g.beginPath(); g.moveTo(W / 2, W / 2 - 9); g.lineTo(W / 2 + 6, W / 2 + 6); g.lineTo(W / 2, W / 2 + 3); g.lineTo(W / 2 - 6, W / 2 + 6); g.closePath(); g.fill();
+  big(b, game, pick) {
+    const cv = $('bigmap-c'), g = cv.getContext('2d'), [x0, z0] = this.city.bounds; cv.width = this.map.width; cv.height = this.map.height; g.drawImage(this.map, 0, 0); g.font = '700 26px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (game.route.length) { g.beginPath(); game.route.forEach(([x, z], i) => (i ? g.lineTo((x - x0) / S, (z - z0) / S) : g.moveTo((x - x0) / S, (z - z0) / S))); g.lineWidth = 7; g.strokeStyle = '#1d6fd6'; g.stroke(); }
+    SIGHTS.forEach((s, i) => { const x = (s[1] - x0) / S, y = (s[2] - z0) / S; g.fillStyle = game.found.has(i) ? '#3f7d4c' : '#7a3fae'; g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(i + 1, x, y + 2); }); g.save(); g.translate((b.pos.x - x0) / S, (b.pos.z - z0) / S); g.rotate(Math.PI - b.h); g.fillStyle = '#d2361f'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, -32); g.lineTo(19, 20); g.lineTo(0, 9); g.lineTo(-19, 20); g.closePath(); g.stroke(); g.fill(); g.restore(); $('bigmap').hidden = false; cv.onclick = (e) => { const r = cv.getBoundingClientRect(); pick(x0 + (e.clientX - r.left) / r.width * cv.width * S, z0 + (e.clientY - r.top) / r.height * cv.height * S); };
   }
-
-  openBig(bike, onPick) {
-    const wrap = document.getElementById('bigmap'), cv = document.getElementById('bigmap-c');
-    cv.width = this.map.width; cv.height = this.map.height;
-    const g = cv.getContext('2d');
-    g.drawImage(this.map, 0, 0);
-    const [x0, z0] = this.city.bounds;
-    const px = (bike.pos.x - x0) / MAP_RES, pz = (bike.pos.z - z0) / MAP_RES;
-    g.save(); g.translate(px, pz); g.rotate(-bike.heading);
-    g.fillStyle = '#e0a458'; g.strokeStyle = '#1b1a18'; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, -22); g.lineTo(14, 14); g.lineTo(0, 6); g.lineTo(-14, 14); g.closePath(); g.stroke(); g.fill();
-    g.restore();
-    wrap.hidden = false;
-    cv.onclick = (e) => {
-      const r = cv.getBoundingClientRect();
-      const x = x0 + (e.clientX - r.left) / r.width * cv.width * MAP_RES;
-      const z = z0 + (e.clientY - r.top) / r.height * cv.height * MAP_RES;
-      wrap.hidden = true;
-      onPick(x, z);
-    };
-  }
+  toast(a, b = '', t = 3.6) { const e = $('toast'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => e.classList.remove('on'), t * 1000); }
+  sight(s, n, of) { this.toast(s[0], `${s[4]} ${n} of ${of} landmarks found.`, 6.5); }
+  stats(g) { $('s-lei').textContent = g.money ? `${g.money} lei` : ''; $('s-found').textContent = g.found.size ? `${g.found.size}/${SIGHTS.length} landmarks` : ''; $('m-l').innerHTML = ''; SIGHTS.forEach((s, i) => { const l = document.createElement('li'); l.textContent = s[0]; if (g.found.has(i)) l.className = 'ok'; $('m-l').append(l); }); }
+  job(g) { const j = $('job'); j.hidden = g.state === 'idle'; if (j.hidden) return; const p = g.state === 'pickup'; $('job-k').textContent = p ? `Collect ${g.goods} from` : `Deliver ${g.goods} to`; $('job-n').textContent = g.target.name; $('job-t').textContent = ''; $('job-b').style.width = '0'; j.classList.remove('late'); }
+  live(g) { $('job-d').textContent = g.dist > 950 ? `${(g.dist / 1000).toFixed(1)} km` : `${Math.round(g.dist / 10) * 10} m`; if (g.state === 'deliver') { const l = Math.ceil(g.left), late = l < 0; $('job-t').textContent = late ? `${-l} s late` : `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}${g.damage ? '  dented' : ''}`; $('job-b').style.width = `${Math.max(0, g.left / g.total) * 100}%`; $('job').classList.toggle('late', late || l < 10); } }
 }
