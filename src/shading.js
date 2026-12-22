@@ -8,7 +8,7 @@ export const U = {
 };
 
 export function setupLight(city) {
-  const im = city.light, t = new THREE.DataTexture(new Uint8Array(im.data.buffer), im.width, im.height, THREE.RGBAFormat);
+  const im = city.light, t = new THREE.DataTexture(im.data, im.width, im.height, THREE.RGBAFormat);
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uLight.value = t;
   const [x0, z0] = city.bounds; U.uLB.value.set(x0, z0, 1 / (im.width * 1.5), 1 / (im.height * 1.5)); U.uLY.value = city.terrain.min;
   const a = THREE.MathUtils.degToRad(city.sun[0]), e = THREE.MathUtils.degToRad(city.sun[1]); U.uSunD.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
@@ -61,19 +61,8 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( 1., .87, .69 ), s
   return mat;
 }
 
-/** Layers of equal square images stacked in one strip -> array texture. scale: 1, 2 or 4 (smaller for weak GPUs). */
-export function arrayTexture(im, { srgb = false, scale = 1, aniso = 8 } = {}) {
-  if (Array.isArray(im)) { // single pages instead of a strip
-    const w = im[0].width, k = w / scale, data = new Uint8Array(k * k * 4 * im.length); im.forEach((p, i) => { let d = p.data; if (scale > 1) { const a = document.createElement('canvas'); a.width = a.height = w; a.getContext('2d').putImageData(p, 0, 0); const b = document.createElement('canvas'); b.width = b.height = k; const g = b.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, k, k); d = g.getImageData(0, 0, k, k).data; } data.set(d, i * k * k * 4); });
-    return finish(new THREE.DataArrayTexture(data, k, k, im.length), srgb, aniso);
-  }
-  const n = im.width / scale, layers = im.height / im.width; let data = new Uint8Array(im.data.buffer);
-  if (scale > 1) {
-    const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; cv.getContext('2d').putImageData(im, 0, 0);
-    const c2 = document.createElement('canvas'); c2.width = n; c2.height = n * layers; const g = c2.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, n, n * layers); data = new Uint8Array(g.getImageData(0, 0, n, n * layers).data.buffer);
-  }
-  return finish(new THREE.DataArrayTexture(data, n, n, layers), srgb, aniso);
-}
+/** Layers of equal square images stacked in one strip -> array texture. */
+export const arrayTexture = (im, { srgb = false, aniso = 8 } = {}) => finish(new THREE.DataArrayTexture(im.data, im.width, im.width, im.height / im.width), srgb, aniso);
 function finish(t, srgb, aniso) {
   t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; // free the CPU copy

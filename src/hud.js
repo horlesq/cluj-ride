@@ -1,7 +1,7 @@
 import { CAR } from './ground.js';
 import { SIGHTS } from './game.js';
 // Everything on top of the picture: speed, street name, minimap with route, job card, messages, the big map.
-const $ = (id) => document.getElementById(id), S = 1.4;
+const $ = (id) => document.getElementById(id), S = matchMedia('(pointer: coarse)').matches ? 2 : 1.4;
 const TYPE = { cycleway: 'Bike path', footway: 'Footpath', path: 'Path', steps: 'Steps', pedestrian: 'Pedestrian street', living_street: 'Shared street' };
 
 function drawMap(city) {

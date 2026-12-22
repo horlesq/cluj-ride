@@ -17,10 +17,13 @@ function unpack(buf) {
   for (const c of head.chunks) for (const k in c) if (Array.isArray(c[k]) && T[c[k][2]]) { const [o, len, t] = c[k]; c[k] = new T[t](buf, base + o, len); }
   return head;
 }
-export async function imageData(url) {
+/** decodes a picture to RGBA; into = { data, at } writes it into an existing array */
+export async function imageData(url, into) {
   const bmp = await createImageBitmap(await (await fetch(ver(url))).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
-  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, bmp.width, bmp.height);
+  const w = bmp.width, h = bmp.height, S = Math.min(h, 1024), cv = document.createElement('canvas'); cv.width = w; cv.height = S; // read in slices: one canvas for a long strip is too big for iOS
+  const g = cv.getContext('2d', { willReadFrequently: true }), data = into ? into.data : new Uint8Array(w * h * 4); let o = into ? into.at : 0;
+  for (let y = 0; y < h; y += S) { const k = Math.min(S, h - y); g.globalCompositeOperation = 'copy'; g.drawImage(bmp, 0, y, w, k, 0, 0, w, k); data.set(g.getImageData(0, 0, w, k).data, o); o += w * k * 4; }
+  bmp.close(); cv.width = cv.height = 0; return { width: w, height: h, data };
 }
 
 export class Ground {
@@ -38,7 +41,7 @@ export class Ground {
   kind(x, z) {
     const s = this.surf, i = ((x - this.bounds[0]) / 0.8) | 0, j = ((z - this.bounds[1]) / 0.8) | 0;
     if (i < 0 || j < 0 || i >= s.width || j >= s.height) return 0;
-    const v = s.data[(j * s.width + i) * 4]; return v > 130 ? 2 : v > 30 ? 1 : 0;
+    const k = j * s.width + i; return s.data[k >> 2] >> (k & 3) * 2 & 3;
   }
 
   addDeck(d) {
@@ -70,9 +73,9 @@ export class Ground {
 
 export async function loadCity() {
   const J = (n) => track(gunzip(`data/${n}`));
-  const [c, t, g, r, cov, surf, light] = await Promise.all([J('city.bin'), J('terrain.bin'), J('ground.bin'), J('roofs.bin'), J('covered.bin'), track(imageData('data/surf.webp')), track(imageData('data/light.webp'))]);
+  const [c, t, g, r, cov, surf, light] = await Promise.all([J('city.bin'), J('terrain.bin'), J('ground.bin'), J('roofs.bin'), J('covered.bin'), J('surf.bin'), track(imageData('data/light.webp'))]);
   const city = JSON.parse(new TextDecoder().decode(c)), m = city.terrain, q = new Int16Array(t), h = new Float32Array(q.length);
   for (let i = 0; i < q.length; i++) h[i] = m.min + q[i] / 100;
-  city.ground = new Ground(m, h, surf, city.bounds); city.streets = unpack(g).chunks; city.roofs = unpack(r).chunks[0]; city.covered = new Uint8Array(cov); city.light = light;
+  const sh = new DataView(surf); city.ground = new Ground(m, h, { width: sh.getUint32(0, true), height: sh.getUint32(4, true), data: new Uint8Array(surf, 8) }, city.bounds); city.streets = unpack(g).chunks; city.roofs = unpack(r).chunks[0]; city.covered = new Uint8Array(cov); city.light = light;
   return city;
 }

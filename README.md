@@ -25,6 +25,7 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 | Models | `tools/bl.sh people.py build`, `bike.py`, `cars.py`, `props.py` (people first) | `build/people`, `build/models` |
 | Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
 | Map build (about 3 min) | `.venv/bin/python tools/build.py` | `public/data` |
+| Phone versions | `.venv/bin/python tools/lite.py` (after any change to the map or textures) | `public/tex/lo`, `public/data/surf.bin` |
 
 ### Matching the real city
 
@@ -58,5 +59,7 @@ Python: numpy shapely tifffile imagecodecs mapbox-earcut scipy pillow. Blender 4
 `tools/gpu.sh` runs the built game in headless Chromium on the server's GTX 1050 (image `cluj-gpu`, `tools/docker/gpu`; its driver version must match the host).
 Examples: `tools/gpu.sh "shot:name:x,z,heading,camera"`, `CAP=1 SIZE=1920x1080 tools/gpu.sh "ride:name:x,z,heading,seconds"`, `tools/gpu.sh "js:name:__ride.sim(600)"`.
 `window.__ride.auto = true` makes the bike take courier jobs by itself; `__ride.sim(seconds)` fast-forwards. `tools/audit.js` lists streets with something solid in the way.
+
+Memory: `MEM=1 TOUCH=1 SIZE=390x750 tools/gpu.sh "js:a:1"` prints the memory after each loading step; `tools/webkit.sh` does the same in Safari's engine. Phones use `low` with half-size textures; if the page was killed while loading or in the first two minutes, the next visit uses `tiny` (city centre only).
 
 Credits and licences: `public/credits.html`.

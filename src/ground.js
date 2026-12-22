@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { city as lit } from './shading.js';
+import { Buf, still } from './buf.js';
 
 // The ground: terrain tiles (lawn, soil and park paths from a painted "splat" map), the street surfaces prepared by
 // tools/city.py (asphalt, paving, cobbles, kerbs), road markings, tram rails, bridges and the river.
@@ -9,22 +10,22 @@ const TEX = `precision highp sampler2DArray; uniform sampler2DArray tAlb, tNor;
 vec3 gN; float gR;
 void surf( vec2 p, float l, float scale, float k, inout vec3 a, inout vec3 n, inout float r ) { vec2 q = p / scale; a = texture( tAlb, vec3( q, l ) ).rgb; vec3 t = texture( tNor, vec3( q, l ) ).rgb; n = vec3( ( t.x - .5 ) * k, 0., ( .5 - t.y ) * k ); r = t.z; }`;
 
-function splat(city) {
-  const [x0, z0, x1, z1] = city.bounds, R = 1.2, cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) / R); cv.height = Math.ceil((z1 - z0) / R);
+function splat(city, R) {
+  const [x0, z0, x1, z1] = city.bounds, cv = document.createElement('canvas'); cv.width = Math.ceil((x1 - x0) / R); cv.height = Math.ceil((z1 - z0) / R);
   const g = cv.getContext('2d'); g.setTransform(1 / R, 0, 0, 1 / R, -x0 / R, -z0 / R); g.fillStyle = '#400'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
   const ring = (p) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
   const C = { wood: '#200', dirt: '#000', grass: '#f00', park: '#f00', pitch: '#f0f', playground: '#0f0' };
   for (const k of ['wood', 'dirt', 'park', 'grass', 'pitch', 'playground']) for (const a of city.areas) if (a.k === k) { g.beginPath(); ring(a.o); a.h.forEach(ring); g.fillStyle = C[k]; g.fill('evenodd'); }
   g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#0f0';
   for (const r of city.roads) if (!CAR.has(r.t) && r.t !== 'tram') { g.beginPath(); g.moveTo(r.p[0], r.p[1]); for (let i = 2; i < r.p.length; i += 2) g.lineTo(r.p[i], r.p[i + 1]); g.lineWidth = Math.max(r.w, 1.8); g.stroke(); }
-  const t = new THREE.CanvasTexture(cv); t.flipY = false; t.anisotropy = 4; return { t, b: new THREE.Vector4(x0, z0, 1 / (cv.width * R), 1 / (cv.height * R)) };
+  const t = new THREE.CanvasTexture(cv); t.flipY = false; t.anisotropy = 4; const sw = cv.width * R, sh = cv.height * R; t.onUpdate = () => { cv.width = cv.height = 0; t.onUpdate = null; }; return { t, b: new THREE.Vector4(x0, z0, 1 / sw, 1 / sh) };
 }
 
-export function buildGround(city, tex) {
+export function buildGround(city, tex, lite) {
   const group = new THREE.Group(), G = city.ground, m = city.terrain, nrm = [0, 0, 0]; group.name = 'ground';
-  const add = (geo, mat, order = 0) => { const o = new THREE.Mesh(geo, mat); o.receiveShadow = true; o.matrixAutoUpdate = false; o.renderOrder = order; group.add(o); return o; };
+  const add = (geo, mat, order = 0) => { const o = new THREE.Mesh(still(geo), mat); o.receiveShadow = true; o.matrixAutoUpdate = false; o.renderOrder = order; group.add(o); return o; };
   // ---- terrain tiles; cells completely under a street are skipped
-  const sp = splat(city), uni = { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor }, tSplat: { value: sp.t }, uSB: { value: sp.b } };
+  const sp = splat(city, lite ? 2.2 : 1.2), uni = { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor }, tSplat: { value: sp.t }, uSB: { value: sp.b } };
   const tmat = lit(new THREE.MeshStandardMaterial({ roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 }), { key: 'terrain', uniforms: uni, head: `${TEX}\nuniform sampler2D tSplat; uniform vec4 uSB;`, map: `
 vec3 sp = texture2D( tSplat, ( vCW.xz - uSB.xy ) * uSB.zw ).rgb; vec2 p = vCW.xz; float big = vnoise( p / 19. ) * .6 + vnoise( p / 5.3 ) * .4;
 vec3 a1, a2, a3, n1, n2, n3; float r1, r2, r3; surf( p, 6., 2.2, .9, a1, n1, r1 ); surf( p.yx, 7., 3.7, 1.4, a2, n2, r2 ); surf( p, 8., 2.9, .8, a3, n3, r3 );
@@ -64,7 +65,7 @@ diffuseColor.rgb = a; gN *= 1. - side;`, rough: 'roughnessFactor = clamp( gR * 1
 }
 
 class Rib {
-  constructor() { this.p = []; this.c = []; this.i = []; }
+  constructor() { this.p = new Buf(Float32Array); this.c = new Buf(Float32Array); this.i = new Buf(Uint32Array); }
   strip(pts, w, off, y, col) { // pts: [x, z]; keeps the width through corners
     const n = pts.length, base = this.p.length / 3; if (n < 2) return;
     for (let k = 0; k < n; k++) {
@@ -74,7 +75,7 @@ class Rib {
     for (let k = 0; k < n - 1; k++) { const a = base + 2 * k; this.i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   }
   quad(a, b, c, d, col) { const o = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) this.c.push(...col); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
-  geo() { if (!this.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeVertexNormals(); return g; }
+  geo() { if (!this.i.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p.done(), 3)); g.setAttribute('color', new THREE.BufferAttribute(this.c.done(), 3)); g.setIndex(new THREE.BufferAttribute(this.i.done(), 1)); g.computeVertexNormals(); return g; }
 }
 export function resample(p, step) {
   const out = [[p[0], p[1]]];

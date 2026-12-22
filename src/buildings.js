@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { city as lit } from './shading.js';
+import { Buf, still } from './buf.js';
 
 // Walls, cornices, eaves and roofs of all buildings, merged into tiles. Windows, gates and shopfronts are baked Blender
 // models (tools/blender/facades.py) placed bay by bay in the wall shader, with relief and depth.
@@ -35,11 +36,11 @@ class Photo {
 }
 
 class Tile {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.a = []; this.g = []; this.u = []; this.i = []; }
-  quad(P, n, uv, c, A, g, u) { const b = this.p.length / 3; for (let k = 0; k < 4; k++) { this.p.push(...P[k]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127); this.uv.push(...uv[k]); this.c.push(...c); this.a.push(...A); this.g.push(...g); this.u.push(...u); } this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  constructor() { const f = Float32Array, b = Uint8Array; this.p = new Buf(f); this.n = new Buf(Int8Array); this.uv = new Buf(f); this.c = new Buf(b); this.a = new Buf(f); this.g = new Buf(b); this.u = new Buf(b); this.i = new Buf(Uint32Array); }
+  quad(P, n, uv, c, A, g, u) { const b = this.p.length / 3; for (let k = 0; k < 4; k++) { this.p.push(...P[k]); this.n.push(n[0] * 127, n[1] * 127, n[2] * 127); this.uv.push(...uv[k]); this.c.push(Math.min(255, c[0] * 255 + .5), Math.min(255, c[1] * 255 + .5), Math.min(255, c[2] * 255 + .5)); this.a.push(...A); this.g.push(...g); this.u.push(...u); } this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   geo() {
-    const g = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', this.p, 3); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 3, true)); f('fuv', this.uv, 2);
-    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(this.c.map((x) => Math.round(Math.min(1, x) * 255))), 3, true)); f('aA', this.a, 4); g.setAttribute('aG', new THREE.BufferAttribute(new Uint8Array(this.g), 4)); g.setAttribute('aU', new THREE.BufferAttribute(new Uint8Array(this.u), 4)); g.setIndex(this.i); return g;
+    const g = new THREE.BufferGeometry(), f = (n, a, k, z) => g.setAttribute(n, new THREE.BufferAttribute(a.done(), k, z)); f('position', this.p, 3); f('normal', this.n, 3, true); f('fuv', this.uv, 2);
+    f('color', this.c, 3, true); f('aA', this.a, 4); f('aG', this.g, 4); f('aU', this.u, 4); g.setIndex(new THREE.BufferAttribute(this.i.done(), 1)); return still(g);
   }
 }
 
@@ -66,15 +67,15 @@ export function buildBuildings(city, tex, q) {
         if (street && L > 2.4) facades.push({ b, a, e, nx, nz, L, nb, bay, photo: !!ph, shop: b.k === 'core' || b.k === 'mid' || b.k === 'block' || b.k === 'industrial' || b.k === 'public' });
         if (kind === '2' && !b.f) continue;
         // mouldings: a profile (out, up) swept along the edge
-        const sweep = (prof, cc, y0) => { for (let j = 1; j < prof.length; j++) { const [o0, u0] = prof[j - 1], [o1, u1] = prof[j], p0 = miter(i, o0), p1 = miter(i, o1), q0 = miter(i + 1, o0), q1 = miter(i + 1, o1); let no = u1 - u0, nu = o0 - o1; const l = Math.hypot(no, nu) || 1; no /= l; nu /= l; T.quad([[p0[0], y0 + u0, p0[1]], [p1[0], y0 + u1, p1[1]], [q1[0], y0 + u1, q1[1]], [q0[0], y0 + u0, q0[1]]], [nx * no, nu, nz * no], [[0, 0], [0, 1], [1, 1], [1, 0]], cc, [0, 0, 0, -1], PL, PL); } };
+        const sweep = (prof, cc, y0) => { if (q.lite && prof.length === 7) prof = [prof[0], prof[4], prof[6]]; for (let j = 1; j < prof.length; j++) { const [o0, u0] = prof[j - 1], [o1, u1] = prof[j], p0 = miter(i, o0), p1 = miter(i, o1), q0 = miter(i + 1, o0), q1 = miter(i + 1, o1); let no = u1 - u0, nu = o0 - o1; const l = Math.hypot(no, nu) || 1; no /= l; nu /= l; T.quad([[p0[0], y0 + u0, p0[1]], [p1[0], y0 + u1, p1[1]], [q1[0], y0 + u1, q1[1]], [q0[0], y0 + u0, q0[1]]], [nx * no, nu, nz * no], [[0, 0], [0, 1], [1, 1], [1, 0]], cc, [0, 0, 0, -1], PL, PL); } };
         if (ph) { if (b.f) sweep([[0, -.12], [.16, -.1], [.16, .1], [-.2, .1]], trim, top); } else if (fancy && b.k !== 'public') { sweep([[0, -.62], [.05, -.6], [.05, -.42], [.16, -.36], [.2, -.24], [.34, -.2], [.38, -.02]], trim, top); if (b.f) sweep([[.38, -.02], [.38, .03], [0, .06]], trim, top); }
         else if (b.f) sweep([[.0, -.32], [.09, -.3], [.09, .12], [-.2, .12]], trim, top);
         if (!b.f) { const o = fancy ? .5 : .42, dn = -o * b.t; sweep([[0, fancy ? -.05 : dn * .3], [o, dn - .03], [o + .1, dn - .02], [o + .12, dn + .1], [o, dn + .11]], [.2, .19, .18], top); sweep([[o, dn + .1], [0, .1]], roofTint(b), top); }
       }
     });
     // ---- roof
-    const [v0, f0, nf, ng] = b.ri, ro = get(roofs, cx, cz, () => ({ p: [], n: [], c: [], l: [] })), rc = roofTint(b), layer = b.f ? 3 : b.k === 'church' ? 9 : h(11) < .16 && b.k !== 'house' ? 10 : h(12) < .45 ? 9 : 11, P = (t) => { const o = (v0 + R.f[t]) * 3; return [cx + R.v[o] / 50, top + R.v[o + 2] / 100 + (b.f ? .02 : .1), cz + R.v[o + 1] / 50]; };
-    for (let t = f0; t < f0 + nf; t += 3) { let x = P(t), y = P(t + 1), z = P(t + 2); let u = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], w = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (m[1] < 0) { [y, z] = [z, y]; m = m.map((q) => -q); } const l = Math.hypot(...m) || 1; for (const q of [x, y, z]) { ro.p.push(...q); ro.n.push(m[0] / l * 127, m[1] / l * 127, m[2] / l * 127); ro.c.push(rc[0] * 255, rc[1] * 255, rc[2] * 255); ro.l.push(layer); } }
+    const [v0, f0, nf, ng] = b.ri, ro = get(roofs, cx, cz, () => ({ p: new Buf(Float32Array), n: new Buf(Int8Array), c: new Buf(Uint8Array), l: new Buf(Uint8Array) })), rc = roofTint(b), layer = b.f ? 3 : b.k === 'church' ? 9 : h(11) < .16 && b.k !== 'house' ? 10 : h(12) < .45 ? 9 : 11, P = (t) => { const o = (v0 + R.f[t]) * 3; return [cx + R.v[o] / 50, top + R.v[o + 2] / 100 + (b.f ? .02 : .1), cz + R.v[o + 1] / 50]; };
+    for (let t = f0; t < f0 + nf; t += 3) { let x = P(t), y = P(t + 1), z = P(t + 2); let u = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], w = [z[0] - x[0], z[1] - x[1], z[2] - x[2]], m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (m[1] < 0) { [y, z] = [z, y]; m = m.map((q) => -q); } const l = Math.hypot(...m) || 1; for (const q of [x, y, z]) { ro.p.push(...q); ro.n.push(m[0] / l * 127, m[1] / l * 127, m[2] / l * 127); ro.c.push(...rc.map((x) => Math.min(255, x * 255))); ro.l.push(layer); } }
     for (let t = f0 + nf; t < f0 + nf + ng; t += 3) { // gable walls
       let x = P(t), y = P(t + 1), z = P(t + 2); const ap = [x, y, z].sort((p, q) => q[1] - p[1])[0], [p, s] = [x, y, z].filter((q) => q !== ap), dx = s[0] - p[0], dz = s[2] - p[2], L = Math.hypot(dx, dz) || 1; let nx = dz / L, nz = -dx / L; const mid = [(p[0] + s[0]) / 2 + nx * .4, (p[2] + s[2]) / 2 + nz * .4]; if (inside(b.o, mid)) { nx = -nx; nz = -nz; }
       const hgt = ap[1] - p[1]; T.quad([p, s, ap, ap], [nx, 0, nz], [[0, b.wh], [L, b.wh], [L / 2, b.wh + hgt], [L / 2, b.wh + hgt]], c, [fh, lv, seed, 0], PL, PL); T.quad([p, ap, s, s], [nx, 0, nz], [[0, b.wh], [L / 2, b.wh + hgt], [L, b.wh], [L, b.wh]], c, [fh, lv, seed, 0], PL, PL);
@@ -87,8 +88,8 @@ export function buildBuildings(city, tex, q) {
   }
   const group = new THREE.Group(); group.name = 'buildings'; const wm = wallMaterial(tex, q), rm = roofMaterial(tex);
   const put = (g, mat) => { const o = new THREE.Mesh(g, mat); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; group.add(o); };
-  for (const t of tiles.values()) put(t.geo(), wm);
-  for (const r of roofs.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(r.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(r.n), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(r.c.map((x) => Math.min(255, x))), 3, true)); g.setAttribute('lay', new THREE.BufferAttribute(new Uint8Array(r.l), 1)); put(g, rm); }
+  for (const [k, t] of tiles) { put(t.geo(), wm); tiles.delete(k); }
+  for (const [k, r] of roofs) { roofs.delete(k); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.p.done(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.n.done(), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(r.c.done(), 3, true)); g.setAttribute('lay', new THREE.BufferAttribute(r.l.done(), 1)); put(still(g), rm); }
   const pm = photo.mesh(tex); if (pm) group.add(pm);
   city.roofs = null; return { group, colliders: new Float32Array(colliders), onRoof, facades };
 }

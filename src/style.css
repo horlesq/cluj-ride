@@ -33,3 +33,4 @@ body.touch #dash { bottom: auto; top: 104px; width: 104px; } body.touch #minimap
 @media (max-height: 480px) { body.touch #dash { top: 58px; } .acts .big { width: 84px; height: 84px; } .acts button { height: 52px; } } body.touch #street { top: 62px; font-size: 14px; max-width: 60%; left: 14px; transform: none; } body.touch #job { width: 210px; padding: 8px 11px; } body.touch #job b { font-size: 15px; } body.touch #job + #stats { top: 54px; }
 body.touch #job:not([hidden]) ~ #toast { top: 30%; } body.touch #street { top: 14px; } body.touch #place, body.touch #s-found { display: none; } body.touch #job:not([hidden]) { top: 40px; }
 @media (prefers-reduced-motion: reduce) { #toast, #loading { transition: none; } }
+@media (orientation: portrait) { body.touch #toast { top: 225px; width: calc(100% - 32px); max-width: none; } }
