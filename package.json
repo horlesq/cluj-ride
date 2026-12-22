@@ -1,0 +1,21 @@
+{
+  "name": "cluj-ride",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.21"
+  },
+  "dependencies": {
+    "@dgreenheck/ez-tree": "^1.1.0",
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "earcut": "^3.3.0",
+    "n8ao": "^2.1.2",
+    "three": "^0.188.0"
+  }
+}
