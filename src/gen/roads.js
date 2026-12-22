@@ -1,0 +1,58 @@
+import { CAR } from './format.js';
+import { Q } from './buildings.js';
+
+// Things painted or laid on the streets. Runs once, in tools/cook.mjs; the result is stored in the tiles.
+const MAJOR = new Set(['primary', 'secondary', 'tertiary', 'trunk', 'motorway']);
+class Rib {
+  constructor(O) { this.O = O; this.p = []; this.c = []; this.i = []; this.n = 0; }
+  v(x, y, z, c) { const O = this.O; this.p.push(Math.round((x - O[0]) * Q), Math.round((y - O[1]) * Q), Math.round((z - O[2]) * Q)); this.c.push(Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255)); this.n++; }
+  strip(pts, w, off, y, col) { // pts: [x, z]; keeps the width through corners
+    const n = pts.length, base = this.n; if (n < 2) return;
+    for (let k = 0; k < n; k++) {
+      const [x, z] = pts[k], a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+      for (const s of [-1, 1]) { const o = off + s * w / 2, X = x - tz * o, Z = z + tx * o; this.v(X, y(X, Z, k), Z, col); }
+    }
+    for (let k = 0; k < n - 1; k++) { const a = base + 2 * k; this.i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+  }
+  quad(a, b, c, d, col) { const o = this.n; for (const q of [a, b, c, d]) this.v(...q, col); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  geo() { return this.n ? { p: this.p, c: this.c, i: this.i } : null; }
+}
+export function resample(p, step) {
+  const out = [[p[0], p[1]]];
+  for (let i = 2; i < p.length; i += 2) { const a = p[i - 2], b = p[i - 1], L = Math.hypot(p[i] - a, p[i + 1] - b), n = Math.max(1, Math.ceil(L / step)); for (let k = 1; k <= n; k++) out.push([a + (p[i] - a) * k / n, b + (p[i + 1] - b) * k / n]); }
+  return out;
+}
+
+/** Lane lines, bike lanes and zebra crossings of one tile, and its rails. city = whole city, t = the tile, inT = is a point in it. */
+export function markings(city, t, G, inT) {
+  const W = [.86, .86, .83], RED = [.055, .2, .135], R = new Rib(t.O), rails = new Rib(t.O), y = (x, z) => G.at(x, z) + .035;
+  const deg = city.deg, car = (e) => CAR.has(city.roads[e[2]].t);
+  for (const e of t.edges) {
+    const r = city.roads[e[2]]; if (!car(e) || r.ly < 0) continue;
+    let pts = resample(r.p.slice(e[3] * 2, e[4] * 2 + 2), 2); const len = (pts.length - 1) * 2, cut = (n) => deg.get(n) > 2 ? r.w * .5 + 3.5 : 0; const a = cut(e[0]), b = cut(e[1]); let d = 0; const D = pts.map((p, i) => { if (i) d += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return d; }); pts = pts.filter((_, i) => D[i] >= a && D[i] <= d - b);
+    if (pts.length < 3) continue; const dash = (off, on, gap) => { for (let i = 0; i + on < pts.length; i += on + gap) R.strip(pts.slice(i, i + on + 1), .12, off, y, W); };
+    if (r.c & 1) { R.strip(pts, 1.4, r.w / 2 - .85, y, RED); R.strip(pts, .1, r.w / 2 - 1.6, y, W); } if (r.c & 2) { R.strip(pts, 1.4, -(r.w / 2 - .85), y, RED); R.strip(pts, .1, -(r.w / 2 - 1.6), y, W); }
+    const lanes = r.l || (MAJOR.has(r.t) ? 2 : 0); if (!MAJOR.has(r.t) && !(r.t === 'residential' && r.w > 7.5)) continue;
+    if (!r.o) { if (lanes >= 4) { R.strip(pts, .12, -.13, y, W); R.strip(pts, .12, .13, y, W); } else dash(0, 1, 2); }
+    for (let k = 1; k < lanes; k++) { const off = -r.w / 2 + r.w * k / lanes; if (Math.abs(off) > .4 || r.o) dash(off, 1, 2); }
+    // stop line in front of traffic lights
+  }
+  for (const [x, z, a, w] of t.props.crossing) { const ax = Math.cos(a), az = Math.sin(a); for (let o = -w / 2 + .45; o <= w / 2 - .4; o += 1) { const cx = x - az * o, cz = z + ax * o; R.strip([[cx - ax * 1.6, cz - az * 1.6], [cx, cz], [cx + ax * 1.6, cz + az * 1.6]], .5, 0, y, W); } }
+  for (const r of t.roads) if (r.t === 'tram' || r.t === 'rail') { const p = resample(r.p, 3), part = []; const flush = () => { if (part.length > 1) for (const o of [-.72, .72]) rails.strip(part, .08, o, (x, z) => G.at(x, z) + .05, [.5, .48, .45]); part.length = 0; }; for (const q of p) { part.push(q); if (!inT(...q)) flush(), part.push(q); } flush(); }
+  return { paint: R.geo(), rails: rails.geo() };
+}
+
+/** Bridges that start in this tile (mesh) and all that touch it (decks to ride on). */
+export function bridges(t, G, inT) {
+  const R = new Rib(t.O), decks = [], ASPH = [.095, .095, .1], CONC = [.42, .4, .37], IRON = [.03, .045, .04], RED = [.06, .2, .14];
+  for (const r of t.roads) {
+    if (!r.b) continue; const p = resample(r.p, 4), n = p.length, hw = r.w / 2, y = (k) => r.b[0] + (r.b[1] - r.b[0]) * k / (n - 1) + .06, top = r.t === 'cycleway' ? RED : CAR.has(r.t) ? ASPH : CONC;
+    decks.push({ w: r.w + .4, pts: p.map(([x, z], k) => [+x.toFixed(2), +y(k).toFixed(2), +z.toFixed(2)]) }); if (!inT(...p[0])) continue; R.strip(p, r.w, 0, (x, z, k) => y(k), top); const side = [[], []];
+    for (let k = 0; k < n; k++) { const a = p[Math.max(0, k - 1)], b = p[Math.min(n - 1, k + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; [-1, 1].forEach((s, i) => side[i].push([p[k][0] - tz * hw * s, y(k), p[k][1] + tx * hw * s])); }
+    const over = p.some(([x, z], k) => y(k) - G.at(x, z) > 1.2), up = (q, d) => [q[0], q[1] + d, q[2]];
+    for (const s of side) for (let k = 0; k < n - 1; k++) { const a = s[k], b = s[k + 1]; R.quad(up(a, .12), up(b, .12), up(b, -.7), up(a, -.7), CONC); if (!over || r.t === 'service' && r.w < 4) continue; R.quad(up(a, 1.02), up(b, 1.02), up(b, 1.1), up(a, 1.1), IRON); R.quad(up(a, .55), up(b, .55), up(b, .59), up(a, .59), IRON); const L = Math.hypot(b[0] - a[0], b[2] - a[2]), m = Math.max(1, Math.round(L / .5)); for (let i = 0; i < m; i++) { const t = i / m, u = t + .05 / L, q = (v) => [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v]; R.quad(up(q(t), .1), up(q(u), .1), up(q(u), 1.05), up(q(t), 1.05), IRON); } }
+    for (let k = 0; k < n - 1; k++) R.quad(up(side[0][k], -.7), up(side[0][k + 1], -.7), up(side[1][k + 1], -.7), up(side[1][k], -.7), CONC);
+  }
+  return { mesh: R.geo(), decks };
+}
+

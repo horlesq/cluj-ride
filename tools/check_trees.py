@@ -1,7 +1,7 @@
 # Checks trees against the labelled street photos: a tree that should fill the view but shows no leaves or branches in at least two photos is gone.
 from pano import *
 from build import Terrain
-C = city(); tm = C['terrain']; T = Terrain(np.frombuffer(gzip.open(ROOT / 'public/data/terrain.bin').read(), '<i2').reshape(tm['nz'], tm['nx']) / 100. + tm['min'], tm); Q = json.loads((RAW / 'poses.json').read_text()); tr = json.loads((ROOT / 'raw' / 'trees.json').read_text())
+C = city(); tm = C['terrain']; T = Terrain(np.load(ROOT / 'build/terrain.npy'), tm); Q = json.loads((RAW / 'poses.json').read_text()); tr = json.loads((ROOT / 'raw' / 'trees.json').read_text())
 SEG = np.array([[*a, *e] for b in C['buildings'] for r in [b['o'], *b['h']] for o in [np.array(r).reshape(-1, 2)] for a, e in zip(o, np.roll(o, -1, 0))])
 def clear(c, p):
     s = SEG[(np.abs(SEG[:, 0] - c[0]) < 60) & (np.abs(SEG[:, 1] - c[1]) < 60)]
@@ -16,4 +16,4 @@ for i, q in Q.items():
         if not clear(np.array(q[:2]), A[k]): continue
         if L is None: L = np.asarray(Image.open(RAW / 'seg' / (i + '.png')))
         y = T.at(x, z) - T.at(q[0], q[1]) - q[3]; b = math.degrees(math.atan2(x - q[0], -(z - q[1]))); u = ((b - q[2] + 540) % 360) / 360 * 1024; w = max(2, math.degrees(math.atan2(r * .7, d[k])) / 360 * 1024); v0, v1 = ((90 - math.degrees(math.atan2(y + f * h, d[k]))) / 180 * 512 for f in (.9, .4)); us = np.arange(int(u - w), int(u + w) + 1) % 1024; see.setdefault(int(k), []).append(float((L[max(0, int(v0)):int(v1) + 1][:, us] == 8).mean()))
-gone = {k for k, v in see.items() if len(v) >= 2 and np.max(v) < .22}; print('trees checked', len(see), 'not there any more', len(gone), 'of them mapped in OSM', sum(tr[k][5] for k in gone)); (ROOT / 'raw' / 'trees_gone.json').write_text(json.dumps(sorted(gone)))
+gone = {k for k, v in see.items() if len(v) >= 2 and np.max(v) < .22}; print('trees checked', len(see), 'not there any more', len(gone), 'of them mapped in OSM', sum(tr[k][5] for k in gone)); (ROOT / 'raw' / 'trees_gone.json').write_text(json.dumps([tr[k][:2] for k in sorted(gone)]))

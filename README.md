@@ -1,7 +1,7 @@
 # Cluj Ride
 
-Ride a bike through the centre of Cluj-Napoca in the browser: free roaming, courier jobs between real shops, landmarks to find.
-The city is generated from OpenStreetMap, Copernicus GLO-30, a satellite canopy height map and 360° street photos from Panoramax; the models are made with Blender scripts and CC0 assets.
+Ride a bike through Cluj-Napoca in the browser, all main neighbourhoods and the hills: free roaming, courier jobs between real shops, landmarks and neighbourhoods to find.
+The city is generated from OpenStreetMap, GEDTM30 heights, a satellite canopy height map and 360° street photos from Panoramax; the models are made with Blender scripts and CC0 assets.
 
 ```sh
 npm install --legacy-peer-deps
@@ -14,40 +14,54 @@ drag to look around. Gamepad and touch work too. URL options: `?q=low|medium|hig
 
 ## Rebuilding things
 
-Everything in `public/` is generated and committed. Raw downloads go to `raw/`, work files to `build/` (both ignored).
+Everything in `public/` is generated and committed. Raw downloads go to `raw/`, work files to `build/` (both ignored). The area and tile size are in `tools/area.py`.
 
 | Step | Command | Makes |
 |---|---|---|
-| Map download | `.venv/bin/python tools/fetch.py` | `raw/osm.json`, `raw/dem.tif` |
+| Map and heights | `.venv/bin/python tools/fetch.py` (Geofabrik extract, GEDTM30, GLO-30), `tools/sentinel.py` (satellite colours) | `raw/osm.json`, `raw/gedtm.npz`, `raw/sentinel.npz` |
+| Trees | `tools/trees_from_canopy.py` | `raw/trees.json` |
+| Storeys | `tools/storeys.py` (learns from the buildings that have them, prints its error) | `raw/storeys.json` |
+| **Map build** (5 min) | `.venv/bin/python -W ignore tools/tiles.py` | `build/t`, `public/data/city.bin`, `far.bin`, overview map |
+| Furniture (40 s, always after the map build) | `node tools/cook.mjs` | `public/data/t/<i>_<j>.bin`, closes blocked streets in `city.bin` |
 | CC0 assets | `python3 tools/fetch_assets.py`, then again with `--people` | `raw/ph`, `raw/dl` |
-| Textures | `.venv/bin/python tools/textures.py` | `public/tex/surf_*.webp`, leaves, bark |
+| Textures | `.venv/bin/python tools/textures.py`, then `tools/lite.py` for phones | `public/tex`, `public/tex/lo` |
 | Facades | `tools/bl.sh facades.py` | `public/tex/fac_*.webp` |
 | Models | `tools/bl.sh people.py build`, `bike.py`, `cars.py`, `props.py` (people first) | `build/people`, `build/models` |
 | Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
-| Map build (about 3 min) | `.venv/bin/python tools/build.py` | `public/data` |
-| Phone versions | `.venv/bin/python tools/lite.py` (after any change to the map or textures) | `public/tex/lo`, `public/data/surf.bin` |
+
+`tools/tiles.py i,j` and `node tools/cook.mjs i,j` do single tiles. Python: numpy shapely scipy tifffile imagecodecs mapbox-earcut pillow rasterio osmium scikit-learn. Blender 4.5 runs in the `cluj-blender` image (`tools/docker/blender`).
 
 ### Matching the real city
 
-Order matters; each step is optional, `build.py` uses whatever exists in `raw/`.
+Order matters; each step is optional, `build.py` uses whatever exists in `raw/pano`.
 
 | Step | Command | Makes |
 |---|---|---|
-| Trees | `tools/trees_from_canopy.py`, `tools/check_trees.py` (removes trees the photos show are gone) | `raw/trees.json`, `raw/trees_gone.json` |
 | Street photos | `tools/pano_get.py sd\|hd ids.json`, run from `tools/`: one download at a time, the server limits faster use | `raw/pano` |
 | Labels | `tools/seg.py` in the PyTorch image (what is wall, sky, tree, car) | `raw/pano/seg` |
 | Camera positions | `tools/locate.py` (fits photos to the map, about 0.2 m median error) | `raw/pano/poses.json` |
 | Facades | `tools/facades_real.py plan`, `extract`, then `tools/sheet.py` to look at them and `KEEP` in `tools/pack_facades.py` to choose | `public/tex/photo_*.webp`, measured eaves and colours |
+| Removed trees | `tools/check_trees.py` (trees that the photos show are gone; then build again) | `raw/trees_gone.json` |
 | Check | `tools/compare.py out.jpg "x,z,look x,look z,elevation,fov"` | photo and game side by side |
 
 Python: numpy shapely tifffile imagecodecs mapbox-earcut scipy pillow. Blender 4.5 runs in the `cluj-blender` image (`tools/docker/blender`).
 
 ## Layout
 
+The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (phones 3 x 3, others 5 x 5); beyond that there is a coarse terrain with satellite colours and simple buildings, and hills for another 8 km.
+
 | File | What it does |
 |---|---|
-| `tools/build.py`, `tools/city.py` | map to game data: heights, facade edges, roofs, street surfaces with kerbs, river bed, baked light map, parked cars, road graph |
-| `tools/blender/*.py` | all models; `common.py` bakes materials into vertex data so each model is one draw call |
+| `tools/build.py`, `city.py`, `tiles.py`, `far.py` | map to tiles: heights, facade edges, roofs, street surfaces with kerbs, river beds, baked light, parked cars, route graph, distant view |
+| `src/gen/` | generators without three.js: buildings and file format (run in the worker), road paint and street furniture (run once in `tools/cook.mjs`) |
+| `src/tile-worker.js`, `tiles.js` | loading, building and dropping tiles; light and ground paint in repeating "ring" textures; the distant view |
+| `src/shading.js`, `materials.js` | shared lighting patch and all map shaders |
+| `src/trees.js`, `world.js`, `models.js` | trees, landmarks, furniture; many copies with two levels of detail |
+| `src/bike.js`, `physics.js` | riding model with hills and e-bike, collisions (Rapier) |
+| `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
+| `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
+
+` bakes materials into vertex data so each model is one draw call |
 | `src/shading.js` | the shared lighting patch: baked sun shade and sky visibility everywhere, real shadows near the player |
 | `src/ground.js`, `buildings.js`, `trees.js`, `world.js` | the city; `models.js` draws many copies with two levels of detail |
 | `src/bike.js`, `physics.js` | riding model, animated rider, collisions (Rapier) |

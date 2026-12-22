@@ -60,7 +60,7 @@ with sync_playwright() as p:
         try:
             if kind in ('shot', 'ride'):
                 x, z, h, c = arg.split(',')
-                pg.evaluate(f'(() => {{ window.__ride.place({x}, {z}, {h}); window.__ride.setCam({c if kind == "shot" else 0}); }})()')
+                pg.evaluate(f'(async () => {{ await window.__ride.place({x}, {z}, {h}); window.__ride.setCam({c if kind == "shot" else 0}); }})()')
                 pg.wait_for_timeout(1500)
                 print(name, pg.evaluate(RIDE, float(c)) if kind == 'ride' else pg.evaluate(RIDE, 0.0001) if False else 'ok', flush=True)
             else:

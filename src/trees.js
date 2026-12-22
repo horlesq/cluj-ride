@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Tree } from 'ez-tree-src';
 import { city as lit, U } from './shading.js';
-import { hash } from './buildings.js';
+import { hash } from './gen/buildings.js';
 import { ver } from './data.js';
 
 // Trees from ez-tree (MIT, github.com/dgreenheck/ez-tree). Close to the player: the full model. Further away: a card facing the
@@ -14,42 +14,45 @@ const KINDS = [
 const DITHER = 'float dth( vec2 p ) { return fract( 52.9829189 * fract( dot( floor( p ), vec2( .06711056, .00583715 ) ) ) ); }';
 
 export async function buildTrees(city, scene, renderer, q) {
-  const G = city.ground, tl = new THREE.TextureLoader(), T = {}; const get = async (n) => (T[n] ??= await tl.loadAsync(ver(`tex/${n}.webp`)).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }));
+  const tl = new THREE.TextureLoader(), T = {}; const get = async (n) => (T[n] ??= await tl.loadAsync(ver(`tex/${n}.webp`)).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }));
   for (const k of KINDS) { await get(`bark_${k.bark}`); await get(`leaf_${k.leaf}`); }
-  const list = city.trees.map(([x, z, h, conifer, cr], i) => ({ x, z, y: G.at(x, z) - .15, h, cr, k: conifer ? 4 : (hash(i * 13 + 5) * 4) | 0, r: hash(i * 7 + 1) * 6.283, v: hash(i * 31 + 9) }));
   const near = { value: q.treeNear }, kinds = KINDS.map((K, ki) => {
     const t = new Tree(); t.loadPreset(K.preset); const o = t.options; o.seed = K.seed * 991; o.leaves.count = Math.max(3, Math.round(o.leaves.count * K.keep)); o.leaves.size *= K.size; for (const l of Object.keys(o.branch.sections)) { o.branch.sections[l] = Math.max(1, Math.round(o.branch.sections[l] * .55)); o.branch.segments[l] = Math.max(3, Math.round(o.branch.segments[l] * .7)); } t.generate();
     const bg = t.branchesMesh.geometry, lg = t.leavesMesh.geometry, bb = new THREE.Box3().setFromObject(t), sc = K.h / (bb.max.y - bb.min.y); for (const g of [bg, lg]) { g.translate(0, -bb.min.y, 0); g.scale(sc, sc, sc); g.computeBoundingBox(); }
     // leaves shade like one round crown instead of thousands of flat cards
     const lb = lg.boundingBox, c = lb.getCenter(new THREE.Vector3()), p = lg.attributes.position, n = lg.attributes.normal, v = new THREE.Vector3(), e = lb.getSize(new THREE.Vector3()).multiplyScalar(.5), ao = new Float32Array(p.count); c.y -= e.y * .35;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(c).divide(e); ao[i] = Math.min(1, .3 + .75 * v.length()); v.normalize(); n.setXYZ(i, v.x, v.y * .9 + .25, v.z); } lg.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
-    const R = Math.max(-bg.boundingBox.min.x, bg.boundingBox.max.x, -bg.boundingBox.min.z, bg.boundingBox.max.z, -lb.min.x, lb.max.x, -lb.min.z, lb.max.z) * 1.02, H = Math.max(lb.max.y, bg.boundingBox.max.y) * 1.02, members = list.filter((a) => a.k === ki); for (const a of members) { a.s = a.h / H; a.w = Math.min(Math.max(a.cr / R * 1.12, a.s * .55), a.s * 1.7); }
+    const R = Math.max(-bg.boundingBox.min.x, bg.boundingBox.max.x, -bg.boundingBox.min.z, bg.boundingBox.max.z, -lb.min.x, lb.max.x, -lb.min.z, lb.max.z) * 1.02, H = Math.max(lb.max.y, bg.boundingBox.max.y) * 1.02, tiles = new Map();
     const fade = 'float fd = smoothstep( uNear * .82, uNear, length( vViewPosition ) );', uni = { uNear: near };
     const bark = lit(new THREE.MeshStandardMaterial({ map: T[`bark_${K.bark}`], roughness: .95, color: ki === 3 ? 0xffffff : 0xb5a594 }), { key: 'bark', uniforms: uni, head: `uniform float uNear; ${DITHER}`, color: `${fade} if ( fd > dth( gl_FragCoord.xy ) ) discard;` });
     const leaf = lit(new THREE.MeshStandardMaterial({ map: T[`leaf_${K.leaf}`], roughness: .75, side: THREE.DoubleSide, alphaTest: .42, color: new THREE.Color(...K.tint) }), { key: 'leaf', uniforms: uni, vertexHead: 'attribute float ao; varying float vAo; varying vec3 vIC;', head: `uniform float uNear; varying float vAo; varying vec3 vIC; ${DITHER}`,
       vertex: 'vAo = ao; vIC = vec3( 1. );\n#ifdef USE_INSTANCING\nvec3 ip = instanceMatrix[ 3 ].xyz; vIC = vec3( .86 + .3 * fract( ip.x * .37 ), .9 + .2 * fract( ip.z * .71 ), .85 + .2 * fract( ip.x * .19 + ip.z * .3 ) ); float w = uTime * 1.1 + ip.x * .13 + ip.z * .11; transformed += vec3( sin( w + position.y * .6 ), sin( w * 1.7 + position.x ) * .4, cos( w * .9 + position.z * .5 ) ) * .035 * smoothstep( 1., 9., position.y );\n#endif', color: `${fade} if ( fd > dth( gl_FragCoord.xy ) ) discard; diffuseColor.rgb *= vIC * vAo;`,
       normal: 'normal = normalize( vNormal );', after: 'reflectedLight.directDiffuse += directionalLights[ 0 ].color * cSun * diffuseColor.rgb * vec3( .9, 1.05, .35 ) * .1 * pow( max( dot( - geometryViewDir, directionalLights[ 0 ].direction ), 0. ), 2. ) * RECIPROCAL_PI * 9.; reflectedLight.indirectDiffuse *= vAo;' });
-    const cap = Math.max(1, maxNear(members, q.treeNear)), mk = (g, m, depth) => { const im = new THREE.InstancedMesh(g, m, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; if (depth) im.customDepthMaterial = depth; scene.add(im); return im; };
+    const cap = q.treeCap, mk = (g, m, depth) => { const im = new THREE.InstancedMesh(g, m, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; if (depth) im.customDepthMaterial = depth; scene.add(im); return im; };
     const A = mk(bg, bark), B = mk(lg, leaf, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leaf.map, alphaTest: .4 }));
     // ---- cards
-    const atlas = bakeCard(renderer, bg, lg, bark.map, leaf.map, K, R, H, q.lite ? 128 : 256), cg = new THREE.InstancedBufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); cg.setIndex([0, 1, 2, 0, 2, 3]); cg.instanceCount = members.length;
-    const d = new Float32Array(members.length * 4), d2 = new Float32Array(members.length * 2); members.forEach((a, i) => { d.set([a.x, a.y, a.z, a.s], i * 4); d2.set([a.r, a.w], i * 2); }); cg.setAttribute('iP', new THREE.InstancedBufferAttribute(d, 4)); cg.setAttribute('iR', new THREE.InstancedBufferAttribute(d2, 2));
+    const atlas = bakeCard(renderer, bg, lg, bark.map, leaf.map, K, R, H, q.lite ? 128 : 256), cg = new THREE.InstancedBufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); cg.setIndex([0, 1, 2, 0, 2, 3]); cg.instanceCount = 0;
     const card = lit(new THREE.MeshStandardMaterial({ roughness: .9 }), { key: 'card', uniforms: { uNear: near, uCard: { value: atlas }, uSize: { value: new THREE.Vector2(R, H) } }, vertexHead: 'attribute vec4 iP; attribute vec2 iR; uniform float uNear; uniform vec2 uSize; varying vec2 vQ; varying vec3 vR3, vIC; varying vec4 vFr;', head: `uniform float uNear; uniform sampler2D uCard; uniform vec2 uSize; varying vec2 vQ; varying vec3 vR3, vIC; varying vec4 vFr; vec4 cd; ${DITHER}`,
       begin: `vec3 toC = cameraPosition - iP.xyz; toC.y = 0.; toC = normalize( toC ); vec3 rt = vec3( toC.z, 0., - toC.x ); vec3 transformed = iP.xyz + rt * position.x * uSize.x * iR.y + vec3( 0., position.y * uSize.y * iP.w, 0. ); vQ = vec2( position.x * .5 + .5, position.y ); vR3 = rt;
 float an = ( atan( toC.x, toC.z ) - iR.x ) / 6.2831853 * 8.; float fr = floor( an + .5 ); vFr = vec4( mod( fr, 8. ), 0., 0., 0. ); vIC = vec3( .86 + .3 * fract( iP.x * .37 ), .9 + .2 * fract( iP.z * .71 ), .85 + .2 * fract( iP.x * .19 + iP.z * .3 ) ); if ( distance( cameraPosition, iP.xyz ) < uNear * .8 ) transformed = iP.xyz;`,
       map: 'cd = texture2D( uCard, vec2( ( vFr.x + clamp( vQ.x, .01, .99 ) ) / 8., vQ.y ) ); if ( cd.a < .4 ) discard; float fd = smoothstep( uNear * .82, uNear, length( vViewPosition ) ); if ( fd <= dth( gl_FragCoord.xy ) ) discard; diffuseColor.rgb = cd.rgb / max( cd.a, .01 ) * mix( vec3( 1. ), vIC, .9 );',
       normal: '{ vec2 q = vec2( vQ.x * 2. - 1., vQ.y * 1.7 - .95 ); vec3 f = vec3( - vR3.z, 0., vR3.x ); normal = normalize( ( viewMatrix * vec4( vR3 * q.x + vec3( 0., q.y * .9 + .25, 0. ) + f * sqrt( max( 0., 1. - dot( q, q ) * .8 ) ), 0. ) ).xyz ); }' });
-    const cm = new THREE.Mesh(cg, card); cm.frustumCulled = false; cm.receiveShadow = false; scene.add(cm); t.branchesMesh.material.dispose(); t.leavesMesh.material.dispose();
-    return { members, A, B, cap, tris: bg.index.count / 3 + lg.index.count / 3 };
+    const cm = new THREE.Mesh(cg, card); cm.visible = false; cm.frustumCulled = false; cm.receiveShadow = false; scene.add(cm); t.branchesMesh.material.dispose(); t.leavesMesh.material.dispose();
+    return { tiles, A, B, cap, R, H, cm, cg, tris: bg.index.count / 3 + lg.index.count / 3 };
   });
   const m = new THREE.Matrix4(), Q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), last = new THREE.Vector3(1e9, 0, 0);
-  return { list, tris: kinds.map((k) => k.tris), update(cam, force) {
-    if (!force && cam.distanceToSquared(last) < 30) return; last.copy(cam); const N = (q.treeNear + 8) ** 2;
-    for (const k of kinds) { let n = 0; for (const a of k.members) if ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < N && n < k.cap) { m.compose(v.set(a.x, a.y, a.z), Q.setFromAxisAngle(up, a.r), s.set(a.w, a.s, a.w)); k.A.setMatrixAt(n, m); k.B.setMatrixAt(n++, m); } k.A.count = k.B.count = n; k.A.visible = k.B.visible = n > 0; k.A.instanceMatrix.needsUpdate = k.B.instanceMatrix.needsUpdate = true; }
-  } };
+  const cards = (k) => { // one list of cards for all loaded tiles
+    let n = 0; for (const t of k.tiles.values()) n += t.length; const P = k.cg.attributes.iP; if (!P || P.count < n) { k.cg.dispose(); for (const [name, size] of [['iP', 4], ['iR', 2]]) k.cg.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(Math.ceil(n * 1.4 + 50) * size), size)); }
+    const p = k.cg.attributes.iP, r = k.cg.attributes.iR; let i = 0; for (const t of k.tiles.values()) for (const a of t) { p.setXYZW(i, a.x, a.y, a.z, a.s); r.setXY(i++, a.r, a.w); } p.needsUpdate = r.needsUpdate = true; k.cg.instanceCount = n; k.cm.visible = n > 0; };
+  let dirty = false;
+  return { tris: kinds.map((k) => k.tris),
+    add(t) { const [ox, , oz] = t.O, T = t.trees, by = kinds.map(() => []); for (let i = 0; i < T.length; i += 5) { const x = T[i] + ox, z = T[i + 1] + oz, h = T[i + 2], n = Math.round(x * 13 + z * 7), u = hash(n * 13 + 5), k = T[i + 3] ? 4 : u < .07 ? 3 : (u * 97 % 3) | 0, K = kinds[k], s = h / K.H; by[k].push({ x, z, y: t.ground.at(x, z) - .15, s, w: Math.min(Math.max(T[i + 4] / K.R * 1.12, s * .55), s * 1.7), r: hash(n * 7 + 1) * 6.283 }); } kinds.forEach((k, i) => { if (by[i].length) k.tiles.set(t.key, by[i]); }); t.trees = null; dirty = true; },
+    remove(t) { for (const k of kinds) k.tiles.delete(t.key); dirty = true; },
+    update(cam, force) {
+      if (dirty) { for (const k of kinds) cards(k); dirty = false; force = true; } if (!force && cam.distanceToSquared(last) < 30) return; last.copy(cam); const N = (q.treeNear + 8) ** 2;
+      for (const k of kinds) { let n = 0; for (const t of k.tiles.values()) for (const a of t) if ((a.x - cam.x) ** 2 + (a.z - cam.z) ** 2 < N && n < k.cap) { m.compose(v.set(a.x, a.y, a.z), Q.setFromAxisAngle(up, a.r), s.set(a.w, a.s, a.w)); k.A.setMatrixAt(n, m); k.B.setMatrixAt(n++, m); } k.A.count = k.B.count = n; k.A.visible = k.B.visible = n > 0; k.A.instanceMatrix.needsUpdate = k.B.instanceMatrix.needsUpdate = true; }
+    } };
 }
-function maxNear(l, d) { const g = new Map(), c = 40; for (const a of l) { const k = `${Math.floor(a.x / c)},${Math.floor(a.z / c)}`; g.set(k, (g.get(k) || 0) + 1); } let best = 0; const r = Math.ceil((d + 10) / c) + 0; for (const k of g.keys()) { const [x, z] = k.split(',').map(Number); let n = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) n += g.get(`${x + i},${z + j}`) || 0; best = Math.max(best, n); } return best; }
-
 function bakeCard(renderer, bg, lg, bark, leaf, K, R, H, S) {
   const rt = new THREE.WebGLRenderTarget(S * 8, S * 2, { colorSpace: THREE.NoColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 0 }), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-R, R, H, 0, .1, 200);
   const mk = (map, col, ao) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: map }, c: { value: new THREE.Color(...col) } }, vertexShader: `varying vec2 u; varying float a; ${ao ? 'attribute float ao;' : ''} void main() { u = uv; a = ${ao ? 'ao' : '1.'}; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }`, fragmentShader: 'uniform sampler2D m; uniform vec3 c; varying vec2 u; varying float a; void main() { vec4 t = texture2D( m, u ); if ( t.a < .42 ) discard; gl_FragColor = vec4( t.rgb * c * a, 1. ); }' });

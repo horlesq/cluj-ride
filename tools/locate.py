@@ -6,7 +6,7 @@ from pano import *
 from build import Terrain
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
-C = city(); tm = C['terrain']; T = Terrain(np.frombuffer(gzip.open(ROOT / 'public/data/terrain.bin').read(), '<i2').reshape(tm['nz'], tm['nx']) / 100. + tm['min'], tm)
+C = city(); tm = C['terrain']; T = Terrain(np.load(ROOT / 'build/terrain.npy'), tm)
 seg = []
 for bi, b in enumerate(C['buildings']):
     for r in [b['o'], *b['h']]:

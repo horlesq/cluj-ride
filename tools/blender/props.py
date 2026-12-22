@@ -254,6 +254,17 @@ ngon([(4.6, 0), (4.6, 15.2), (5.1, 15.5), (5.1, 16.0), (4.5, 16.1), (4.5, 21.6),
 for k in range(8):
     rz = k * math.pi / 4; M = Matrix.Rotation(rz, 3, 'Z'); P = lambda x, y, z: M @ Vector((x, y, z)); wall_arch(1.5, 3.4, P(0, -4.55, 17.2), rz); wall_arch(.8, 1.9, P(0, -2.35, 27.9), rz, fr=SILV, f=.12); cyl(P(0, -4.45, 23.9), .5, .2, DARK, 16, rot=(math.pi / 2, 0, rz)); [box(P(0, -4.62, z), (1.5, .14, 2.3), DARK, .02, (0, 0, rz)) for z in (2.4, 7.2, 11.6)]
 done('corner_tower', L, 1.5)
+# Dome of the newer Orthodox churches (origin on the roof), a wayside cross, and the tall steel cross on the citadel hill
+lathe([(2.3, -1.2), (2.3, 3.2), (2.6, 3.35), (2.6, 3.7), (2.35, 3.75)], CREAM, 16); lathe([(2.5, 3.75), (2.75, 4.5), (2.6, 5.5), (1.95, 6.5), (1.05, 7.3), (.42, 8.0), (.2, 8.7), (.1, 9.2)], SILV, 20, smooth=60); box((0, 0, 10.1), (.12, .12, 1.9), GOLD, 0); box((0, 0, 10.4), (.95, .12, .12), GOLD, 0); box((0, 0, 9.75), (.5, .1, .1), GOLD, 0)
+for k in range(8): rz = k * math.pi / 4; M = Matrix.Rotation(rz, 3, 'Z'); wall_arch(.62, 2.0, M @ Vector((0, -2.3, .7)), rz, f=.12)
+done('ortho_dome', L, 1.0)
+box((0, 0, .25), (1.3, 1.3, .5), GRAN); box((0, 0, 2.3), (.26, .22, 3.8), GRAN2); box((0, 0, 3.2), (1.6, .22, .26), GRAN2); done('cross', L, .5)
+for z, w in ((.3, 9), (.9, 7.4), (1.5, 5.8)): ngon([(w / 2, z - .3), (w / 2, z + .3)], GRAN, 8)
+for sx in (1, -1):
+    for sy in (1, -1): box((sx * .75, sy * .75, 12.4), (.22, .22, 21.4), GAL); [box((sx * (1.5 + k * 1.5), sy * .75, z), (3.0 - k * .1, .2, .2), GAL) for k in range(2) for z in (15.8, 17.3)]
+for n in range(14): z = 2.4 + n * 1.5; [box((s * .75, 0, z), (.1, 1.5, .1), GAL, 0, (0, 0, 0)) for s in (1, -1)]; [box((0, s * .75, z), (1.5, .1, .1), GAL, 0) for s in (1, -1)]; box((0, .75, z + .75), (2.1, .08, .08), GAL, 0, (0, .78 if n % 2 else -.78, 0)); box((0, -.75, z + .75), (2.1, .08, .08), GAL, 0, (0, .78 if n % 2 else -.78, 0))
+for s in (1, -1): [box((s * x, 0, z), (.14, 1.5, .14), GAL, 0) for x in (2.2, 3.7, 4.5) for z in (15.8, 17.3)]; [box((s * 4.5, y, 16.55), (.2, .2, 1.7), GAL, 0) for y in (.75, -.75)]
+done('heroes_cross', L, 1.0)
 # ------------------------------------------------ bake and export
 for g in ('props', 'landmarks'):
     os_ = [o for o in DONE if o['group'] == g]

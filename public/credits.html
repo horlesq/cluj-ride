@@ -18,16 +18,17 @@
 <body>
 <main>
   <h1>Credits</h1>
-  <p>Cluj Ride is a bike ride through the centre of Cluj-Napoca, generated from open data. Everything not listed here was made for this project.</p>
+  <p>Cluj Ride is a bike ride through Cluj-Napoca, generated from open data. Everything not listed here was made for this project.</p>
 
   <h2>Map and terrain</h2>
   <ul>
-    <li>Streets, buildings, parks, trees and street furniture: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the Open Database License (ODbL 1.0). The map file this game uses (<code>data/city.bin</code>, gzipped JSON) is a derived database and is available under the same licence.</li>
-    <li>Elevation: Copernicus GLO-30 Digital Elevation Model, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
+    <li>Streets, buildings, parks, trees and street furniture: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the Open Database License (ODbL 1.0). The map files this game uses (<code>data/city.bin</code>, <code>data/far.bin</code> and <code>data/t/</code>) are a derived database and are available under the same licence. The extract came from <a href="https://download.geofabrik.de">Geofabrik</a>.</li>
+    <li>Hills: <a href="https://github.com/openlandmap/GEDTM30">GEDTM30</a> bare-ground heights by OpenLandMap / OpenGeoHub, CC BY 4.0, smoothed and with streets levelled and rivers cut in. The Copernicus GLO-30 surface model (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved) helped to estimate building heights.</li>
+    <li>Colours of the distant ground: contains modified Copernicus Sentinel-2 data, 1 July 2025.</li>
     <li>Real facades: about 125 walls between the citadel, the museum street, Piața Unirii and Bulevardul Eroilor are cut from 360° street photos by ZX Streetview, published on <a href="https://panoramax.fr">Panoramax</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. They were straightened, combined, cleaned of obstacles and evened out in colour. The resulting pictures (<code>tex/photo_*.webp</code>) are available under the same licence. The same photos were used to measure about 90 building heights and to model the landmarks.</li>
     <li>Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Canopy Height Maps v2</a> by Meta and the World Resources Institute, CC BY 4.0 (from satellite images © Vantor), together with the trees mapped in OpenStreetMap. Thinned out, and moved a few metres to fit the map.</li>
     <li>Names and years of historic buildings: <a href="https://www.wikidata.org">Wikidata</a> (CC0).</li>
-    <li>What is not measured: most building heights outside the photographed streets are estimated from the type and size of the building, and their facades and colours are invented. Shop signs show the names recorded in OpenStreetMap in made-up lettering. Shops are not connected to this game, and businesses visible in the photos may have changed since.</li>
+    <li>What is not measured: about 2,700 buildings have their storeys recorded in OpenStreetMap. The rest are estimated from those, with an average error of about 1.3 storeys, and tall blocks are often guessed too low. Facades and colours outside the photographed streets are invented. Shop signs show the names recorded in OpenStreetMap in made-up lettering. Shops are not connected to this game, and businesses visible in the photos may have changed since.</li>
   </ul>
 
   <h2>Models</h2>

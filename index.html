@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Cluj Ride</title>
-  <meta name="description" content="Ride a bike through the centre of Cluj-Napoca in your browser, deliver parcels and find the landmarks.">
+  <meta name="description" content="Ride a bike through Cluj-Napoca in your browser, from the old town up to Mănăștur, Zorilor and the hills. Deliver parcels, find the landmarks.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='none' stroke='%23e8a04a' stroke-width='2.4'><circle cx='8' cy='21' r='6'/><circle cx='24' cy='21' r='6'/><path d='M8 21l5-10h8l3 10M13 11l3 10h-8M16 21l5-10M19 7h4'/></g></svg>">
   <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -13,7 +13,7 @@
   <div id="loading" role="status">
     <div class="card">
       <h1>Cluj Ride</h1>
-      <p class="sub">The centre of Cluj-Napoca, by bike</p>
+      <p class="sub">Cluj-Napoca and its hills, by bike</p>
       <div class="bar"><span id="load-bar"></span></div>
       <p id="load-text">Loading the city</p>
       <div id="ready" hidden><button class="go" id="start-free">Ride freely</button><button class="go alt" id="start-job">Work as a courier</button></div>
@@ -24,19 +24,22 @@
     <div id="job" hidden><div class="to"><small id="job-k"></small><b id="job-n"></b></div><div class="row"><span id="job-d"></span><span id="job-t"></span></div><div class="tb"><i id="job-b"></i></div></div>
     <div id="stats"><span id="s-lei"></span><span id="s-found"></span></div>
     <div id="toast"><b></b><span></span></div>
-    <div id="dash"><canvas id="minimap" width="400" height="400"></canvas><div id="speed"><b id="speed-n">0</b><span>km/h</span></div><div id="stam"><i></i></div></div>
+    <div id="dash"><canvas id="minimap" width="400" height="400"></canvas><div id="speed"><b id="speed-n">0</b><span>km/h</span><em id="slope"></em></div><div id="stam"><i></i></div></div>
     <div id="keys"><span><kbd>W</kbd><kbd>S</kbd> pedal, brake</span><span><kbd>A</kbd><kbd>D</kbd> lean</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Space</kbd> hop</span><span><kbd>E</kbd> courier job</span><span><kbd>B</kbd> bell</span><span><kbd>C</kbd> camera</span><span><kbd>M</kbd> map</span><span><kbd>R</kbd> reset</span><span><kbd>Esc</kbd> menu</span></div>
     <div id="top"><button id="b-map" aria-label="Map">Map</button><button id="b-menu" aria-label="Menu">Menu</button></div>
     <div id="touch"><div id="stick"><i></i></div><div class="acts"><button data-k="sprint">Sprint</button><button data-k="hop">Hop</button><button data-k="brake">Brake</button><button data-k="pedal" class="big">Pedal</button></div></div>
+    <div id="travel" hidden>Loading the streets</div>
     <div id="fps" hidden></div>
   </div>
-  <div id="bigmap" hidden><canvas id="bigmap-c"></canvas><p>Click a spot to ride from there. Numbers are landmarks. <button id="map-x">Close</button></p></div>
+  <div id="bigmap" hidden><canvas id="bigmap-c"></canvas><div class="mb"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">&minus;</button><button id="map-x">Close</button></div><p>Tap a spot to ride from there. Numbers are landmarks.</p></div>
   <div id="menu" hidden><div class="card">
     <h2>Paused</h2>
     <label>Graphics<select id="m-q"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <label>Bike<select id="m-b"><option value="0">City bike</option><option value="1">E-bike, easier on the hills</option></select></label>
     <label>Sound<select id="m-s"><option value="1">On</option><option value="0">Off</option></select></label>
     <label>Frame rate counter<select id="m-f"><option value="0">Off</option><option value="1">On</option></select></label>
     <div class="btns"><button class="go" id="m-go">Keep riding</button><button class="go alt" id="m-job">Courier job</button></div>
+    <p id="m-h"></p>
     <h3>Landmarks</h3><ol id="m-l"></ol>
   </div></div>
   <footer id="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="./credits.html" target="_blank">Credits</a></footer>

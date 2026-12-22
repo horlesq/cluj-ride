@@ -7,7 +7,7 @@ from build import Terrain
 import cv2
 from scipy import ndimage
 PPM = 40                     # picture resolution, pixels per metre
-C = city(); tm = C['terrain']; T = Terrain(np.frombuffer(gzip.open(ROOT / 'public/data/terrain.bin').read(), '<i2').reshape(tm['nz'], tm['nx']) / 100. + tm['min'], tm); POSE = json.loads((RAW / 'poses.json').read_text()); PI = {p['id']: p for p in index()}
+C = city(); tm = C['terrain']; T = Terrain(np.load(ROOT / 'build/terrain.npy'), tm); POSE = json.loads((RAW / 'poses.json').read_text()); PI = {p['id']: p for p in index()}
 KEEP = np.zeros(256, bool); KEEP[[2, 3, 7, 6]] = True          # building, wall, signs, lights on the wall
 W = []
 for bi, b in enumerate(C['buildings']):

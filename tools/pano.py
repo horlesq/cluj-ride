@@ -18,7 +18,10 @@ def image(p, kind='sd'):
     f = RAW / kind / (p['id'] + '.jpg')
     if not f.exists(): f.parent.mkdir(exist_ok=True); f.write_bytes(urllib.request.urlopen(urllib.request.Request(p[kind], headers=UA), timeout=120).read())
     return Image.open(f).convert('RGB')
-def city(): return json.loads(gzip.open(ROOT / 'public/data/city.bin').read())
+def city():
+    """All buildings and the terrain grid, as the map build (tools/tiles.py) left them."""
+    from area import TILE, I0, I1, J0, J1
+    return {'buildings': json.loads((ROOT / 'raw/buildings.json').read_text()), 'terrain': dict(x0=I0 * TILE, z0=J0 * TILE, step=5., nx=(I1 - I0) * TILE // 5 + 1, nz=(J1 - J0) * TILE // 5 + 1, min=0.)}
 def to_uv(p, X, Y, Z, W, H):
     """world point (relative to the camera's height) -> pixel. az is the compass heading of the image centre."""
     dx, dz = X - p['x'], Z - p['z']; b = np.degrees(np.arctan2(dx, -dz)); u = ((b - p['az'] + 540) % 360) / 360 * W; v = (90 - np.degrees(np.arctan2(Y, np.hypot(dx, dz)))) / 180 * H; return u, v
