@@ -2,11 +2,13 @@ import * as THREE from 'three';
 
 // Every lit material goes through city(): it adds the baked light map to three's standard shading.
 // The map (part of every tile, tools/city.py) stores for each spot: R = height up to which it is in the sun's shade,
-// G = how much sky it sees, B = ground height, in metres above uLY. Near the player real shadow maps take over from R.
+// G = how much sky it sees, B = ground height, in metres above uLY, A = light of the street lamps on the ground (evening). Near the player real shadow maps take over from R.
 // Its texture repeats: it holds the loaded tiles around the player (src/tiles.js). Things further away use { far: true } and are simply in the sun.
 export const U = {
-  uLight: { value: null }, uSplat: { value: null }, uLB: { value: new THREE.Vector4() }, uLY: { value: 0 }, uSunC: { value: new THREE.Vector3() }, uSR: { value: 70 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 },
+  uLight: { value: null }, uSplat: { value: null }, uLB: { value: new THREE.Vector4() }, uLY: { value: 0 }, uSunC: { value: new THREE.Vector3() }, uSR: { value: 70 }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uHead: { value: Array.from({ length: globalThis.matchMedia?.('(pointer: coarse)').matches ? 2 : 7 }, () => new THREE.Vector4(0, -999, 0, 0)) },
 };
+const HEADS = globalThis.matchMedia?.('(pointer: coarse)').matches ? 2 : 7; // headlights that light the ground
+export const NIGHT = (() => { try { return (new URLSearchParams(location.search).get('t') || localStorage.getItem('cr-time')) === 'evening'; } catch { return false; } })(); // chosen in the menu, fixed for the visit
 
 export function setupLight(city) { const a = THREE.MathUtils.degToRad(city.sun[0]), e = THREE.MathUtils.degToRad(city.sun[1]); U.uLY.value = city.base; U.uSunD.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize(); }
 
@@ -33,7 +35,7 @@ export function city(mat, o = {}) {
     if (o.beginNormal) v = rep(v, '#include <beginnormal_vertex>', o.beginNormal);
     if (o.begin) v = rep(v, '#include <begin_vertex>', o.begin); if (o.vertex) v = rep(v, '#include <begin_vertex>', `#include <begin_vertex>\n${o.vertex}`);
     v = rep(v, '#include <fog_vertex>', `#include <fog_vertex>\n{ vec4 cw = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\ncw = instanceMatrix * cw;\n#endif\nvCW = ( modelMatrix * cw ).xyz; }`);
-    f = rep(f, '#include <common>', `#include <common>\nvarying vec3 vCW; uniform sampler2D uLight; uniform vec4 uLB; uniform float uLY, uSR, uTime; uniform vec3 uSunC, uSunD;\n${NOISE}\n${o.head || ''}`);
+    f = rep(f, '#include <common>', `#include <common>\nvarying vec3 vCW; uniform sampler2D uLight; uniform vec4 uLB; uniform float uLY, uSR, uTime; uniform vec3 uSunC, uSunD; uniform vec4 uHead[ ${HEADS} ];\n${NOISE}\n${o.head || ''}`);
     if (o.map) f = rep(f, '#include <map_fragment>', o.map);
     if (o.color) f = rep(f, '#include <color_fragment>', o.color);
     if (o.rough) f = rep(f, '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${o.rough}`);
@@ -42,11 +44,14 @@ export function city(mat, o = {}) {
     if (o.emissive) f = rep(f, '#include <emissivemap_fragment>', o.emissive);
     f = rep(f, '#include <lights_fragment_begin>', `
 vec3 cN = inverseTransformDirection( normal, viewMatrix );
-${o.far ? 'float cSun = 1., cFar = 1., cAO = 1.;' : `vec3 cL = texture2D( uLight, ( vCW.xz + cN.xz * ${o.push || '1.1'} - uLB.xy ) * uLB.zw ).rgb;
+${o.far ? 'float cSun = 1., cFar = 1., cAO = 1.; vec4 cL = vec4( 0. );' : `vec4 cL = texture2D( uLight, ( vCW.xz + cN.xz * ${o.push || '1.1'} - uLB.xy ) * uLB.zw );
 float cSun = smoothstep( -.5, .6, vCW.y + .35 - uLY - cL.r ), cFar = smoothstep( uSR * .78, uSR, distance( vCW.xz, uSunC.xz ) );
 float cAO = mix( cL.g, 1., smoothstep( 0., 15., vCW.y - uLY - cL.b ) ); cAO = cAO * .82 + .18;`}
 ${LIGHTS}`);
-    f = rep(f, '#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix( .3, 1., cAO );\n${o.after || ''}`);
+    f = rep(f, '#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= cAO; reflectedLight.indirectSpecular *= mix( .3, 1., cAO );\n${o.after || ''}${NIGHT && !o.far ? `
+{ float lh = vCW.y - uLY - cL.b; vec3 lit = vec3( 1., .68, .36 ) * cL.a * 2.6 * smoothstep( 8.6, 4.2, lh ) * mix( .42, 1., clamp( cN.y * .5 + .5, 0., 1. ) );
+for ( int i = 0; i < ${HEADS}; i ++ ) { vec4 h = uHead[ i ]; if ( h.y < -900. ) continue; vec3 d = vCW - h.xyz; vec2 a = vec2( sin( h.w ), cos( h.w ) ); float f = dot( d.xz, a ), s = dot( d.xz, vec2( a.y, - a.x ) ); if ( f < .1 || f > 34. ) continue; float w = .45 + f * .22; lit += vec3( 1., .93, .8 ) * 2.2 * smoothstep( .1, 1.6, f ) * exp( - f * .095 ) * exp( - s * s / ( w * w ) ) * exp( - max( 0., d.y - .1 ) * .8 ) * ( .35 + .65 * max( 0., - dot( cN, normalize( d ) ) ) ); }
+reflectedLight.indirectDiffuse += lit * diffuseColor.rgb; }` : ''}`);
     f = rep(f, '#include <fog_fragment>', `#ifdef USE_FOG
 { float d = vFogDepth, k = .93 * ( 1. - exp( - d * d * 2.2e-8 - d * 1.05e-4 ) ); vec3 dir = normalize( vCW - cameraPosition ); float s = pow( max( dot( dir, uSunD ), 0. ), 5. );
 gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( 1., .87, .69 ), s * .65 ), k ); }

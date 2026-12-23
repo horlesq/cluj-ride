@@ -1,5 +1,5 @@
 // Loads one map tile and turns it into vertex arrays, away from the main thread, so riding never stutters.
-import { unpack, TileGround, STEP } from './gen/format.js';
+import { unpack, TileGround, STEP, LAMPS } from './gen/format.js';
 import { buildBuildings, hash, Q } from './gen/buildings.js';
 
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
@@ -48,7 +48,7 @@ function fences(runs, G, O, lite) {
   const I = (q) => (q.p.length / 4 < 65536 ? Uint16Array : Uint32Array).from(q.i); return [F.i.length && { mat: 'fence', shadow: 1, a: { position: [Int16Array.from(F.p), 4], normal: [Int8Array.from(F.n), 4, 1], uv: [Float32Array.from(F.uv), 2] }, i: I(F) }, W.i.length && { mat: 'gwall', shadow: 1, a: { position: [Int16Array.from(W.p), 4], normal: [Int8Array.from(W.n), 4, 1], color: [Uint8Array.from(W.c), 4, 1] }, i: I(W) }].filter(Boolean);
 }
 
-onmessage = async ({ data: { id, url, size: S, base, ln, sp, photo, lite } }) => {
+onmessage = async ({ data: { id, url, size: S, base, ln, sp, photo, lite, night } }) => {
   try {
     const t = unpack(await get(url)), O = t.O, all = (k) => t.chunks.filter((c) => c.kind === k), one = (k) => all(k)[0], g = one('grid'), G = new TileGround(O, S, g.h, g.surf); t.roofs = one('roofs');
     const B = buildBuildings(t, { photo, lite, ground: G }), geos = [terrain(g, G, O, S), ...all('street').map((c) => street(c, G, O)), ...B.geos, ...fences(t.fences, G, O, lite)].filter(Boolean);
@@ -57,6 +57,7 @@ onmessage = async ({ data: { id, url, size: S, base, ln, sp, photo, lite } }) =>
     for (const q of geos) { const p = q.a.position[0]; let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9; for (let i = 0; i < p.length; i += 4) { a = Math.min(a, p[i]); d = Math.max(d, p[i]); b = Math.min(b, p[i + 1]); e = Math.max(e, p[i + 1]); c = Math.min(c, p[i + 2]); f = Math.max(f, p[i + 2]); } q.ball = [(a + d) / 2, (b + e) / 2, (c + f) / 2, Math.hypot(d - a, e - b, f - c) / 2 + 1]; if (q.i && q.i.BYTES_PER_ELEMENT === 4 && p.length / 4 < 65536) q.i = Uint16Array.from(q.i); }
     // baked light: height up to which a spot is in shade, sky it sees, ground height (metres above `base`)
     const M = Math.round(Math.sqrt(g.shade.length)), k = M / ln, light = new Uint16Array(ln * ln * 4), one1 = half(1); for (let j = 0; j < ln; j++) for (let i = 0; i < ln; i++) { const s = ((j + .5) * k | 0) * M + ((i + .5) * k | 0), y = G.at(O[0] - S / 2 + (i + .5) * S / ln, O[2] - S / 2 + (j + .5) * S / ln) - base, o = (j * ln + i) * 4; light[o] = half(y + (g.shade[s] - 16) / 4); light[o + 1] = half(g.sky[s] / 255); light[o + 2] = half(y); light[o + 3] = one1; }
+    if (night) { const A = new Float32Array(ln * ln), st = S / ln, r = Math.ceil(27 / st); for (const n in LAMPS) { const it = t.items[n]; if (!it) continue; const [s, v] = it, [h, f, , pw] = LAMPS[n]; for (let k = 0; k < v.length; k += s) { const x = (v[k] + Math.sin(v[k + 3]) * f - O[0] + S / 2) / st - .5, z = (v[k + 2] + Math.cos(v[k + 3]) * f - O[2] + S / 2) / st - .5; for (let j = Math.max(0, Math.floor(z - r)); j <= Math.min(ln - 1, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(ln - 1, x + r); i++) { const d2 = ((i - x) ** 2 + (j - z) ** 2) * st * st; if (d2 < 729) A[j * ln + i] += pw * (1 + d2 / (h * h)) ** -1.5 * (1 - d2 / 729); } } } for (let k = 0; k < A.length; k++) light[k * 4 + 3] = half(Math.min(2, A[k])); }
     const kp = 512 / sp, paint = new Uint8Array(sp * sp * 4); for (let j = 0; j < sp; j++) for (let i = 0; i < sp; i++) { const o = (j * sp + i) * 4; let r = 0, a = 0, b = 0; for (let y = 0; y < kp; y++) for (let x = 0; x < kp; x++) { const c = PAINT[g.paint[(j * kp + y) * 512 + i * kp + x]]; r += c[0]; a += c[1]; b += c[2]; } const n = kp * kp; paint[o] = r / n; paint[o + 1] = a / n; paint[o + 2] = b / n; paint[o + 3] = 255; }
     const banks = []; for (const r of t.banks) for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, y = G.at(r[i], r[i + 1]); banks.push(r[i], r[i + 1], r[j], r[j + 1], y - 8, y + 9); }
     const walls = new Float32Array(B.colliders.length + banks.length); walls.set(B.colliders); walls.set(banks, B.colliders.length); const s = one('solids'), items = {}; for (const n in t.items) items[n] = [t.items[n][0], Float32Array.from(t.items[n][1])]; for (const n in B.parts) items[n] = [9, Float32Array.from(B.parts[n])];

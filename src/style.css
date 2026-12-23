@@ -39,3 +39,5 @@ body.touch #job:not([hidden]) ~ #toast { top: 30%; } body.touch #street { top: 1
 #board[hidden] { display: none; } #board b { display: block; color: #fff; font-size: 14px; margin-bottom: 5px; } #board ul { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.55; }
 #board li { display: flex; gap: 10px; } #board i { font-style: normal; font-weight: 700; min-width: 34px; } #board span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #board em { font-style: normal; }
 body.touch #board { left: 14px; top: 74px; bottom: auto; transform: none; min-width: 0; width: min(230px, 56vw); padding: 8px 11px; } body.touch #job:not([hidden]) ~ #board { display: none; }
+
+.plain { display: block; margin: 14px auto 0; padding: 8px 12px; background: none; border: 0; color: inherit; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; opacity: .85; cursor: pointer; } .plain:hover { opacity: 1; } .plain:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
