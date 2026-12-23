@@ -41,6 +41,10 @@ Order matters; each step is optional, `build.py` uses whatever exists in `raw/pa
 | Labels | `tools/seg.py` in the PyTorch image (what is wall, sky, tree, car) | `raw/pano/seg` |
 | Camera positions | `tools/locate.py` (fits photos to the map, about 0.2 m median error) | `raw/pano/poses.json` |
 | Facades | `tools/facades_real.py plan`, `extract`, then `tools/sheet.py` to look at them and `KEEP` in `tools/pack_facades.py` to choose | `public/tex/photo_*.webp`, measured eaves and colours |
+| Street photos, whole city | `tools/mly_index.py`, `mly_get.py`, `mly_align.py`, `mly_views.py`, `mly_photos.py` (Mapillary; free token in `~/.secrets/mapillary_read`), labels with `tools/mly_seg.py` in the PyTorch image | `raw/mly` |
+| Heights and colours | `tools/mly_measure.py`, `mly_walls.py`, `mly_apply.py` (eaves within about 0.9 m of the careful measurements in the centre) | `raw/mly/final.json` |
+| Shadows | `tools/shadows.py`, then `tools/storeys.py` (learns storeys from recorded and measured buildings, footprints and winter shadows: mean error 0.96 storeys, 1.7 for blocks of 9+) | `raw/shadow.npz`, `raw/storeys.json` |
+| Check, whole city | `tools/mly_compare.py out.jpg auto 5` | photo and game from the same camera |
 | Removed trees | `tools/check_trees.py` (trees that the photos show are gone; then build again) | `raw/trees_gone.json` |
 | Check | `tools/compare.py out.jpg "x,z,look x,look z,elevation,fov"` | photo and game side by side |
 

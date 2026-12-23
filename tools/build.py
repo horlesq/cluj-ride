@@ -251,9 +251,10 @@ def building_shape(el, tags, poly):
             lv = 3 + int(s1 * 3)
     if lv_tag:
         lv = max(1, int(round(lv_tag)))
-    elif not core and str(el['id']) in STOREYS and kind not in ('small', 'church', 'industrial'):
-        lv = STOREYS[str(el['id'])]
-        kind = 'block' if lv >= 4 and kind != 'public' and area > 160 else kind
+    elif str(el['id']) in STOREYS and kind not in ('small', 'church', 'industrial'):
+        lv = STOREYS[str(el['id'])] if not core else max(1, min(5, STOREYS[str(el['id'])]))
+        kind = 'block' if lv >= 4 and not core and kind != 'public' and area > 160 else kind
+    if core and lv_tag and lv >= 6 and kind == 'core': kind, fh = 'block', 3.0      # the modernist blocks in the centre
     wall = lv * fh + 0.6
     if h_tag:
         wall = max(3.0, h_tag - (num(tags.get('roof:height')) or 0))

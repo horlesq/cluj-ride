@@ -77,15 +77,27 @@ def world():
             if k_ in trim: w['eave'] = trim[k_]; w['strong'] = max(w['strong'], 3); w['spread'] = min(w['spread'], 2)
             real.setdefault(order[w['b']], []).append(w)
     photo = J('photo.json'); colours = {k: '#%02x%02x%02x' % tuple(int(min(235, (c * .55 + sum(v) / 3 * .45 * (1.05, 1., .93)[i]) * (170 + 52 * max(0, 1 - 3.2 * (max(v) - min(v)) / max(v))) / max(60, sum(v) / 3))) for i, c in enumerate(v)) for k, v in J('colours.json').items()}
+    # street photos of the whole city (tools/mly_apply.py): measured heights and wall colours; buildings nobody photographed take the colour of a measured neighbour of their kind
+    f = ROOT / 'raw' / 'mly' / 'final.json'; MLY = json.loads(f.read_text()) if f.exists() else {}; colours = {**{k: v['col'] for k, v in MLY.items() if 'col' in v}, **colours}; KC = {}
+    for id_, tags, p in B:
+        if str(id_) in colours: k_ = building_shape({'id': id_}, tags, p)['kind']; KC.setdefault(k_, []).append((p.centroid.x, p.centroid.y, colours[str(id_)]))
+    KC = {k: (cKDTree([q[:2] for q in v]), [q[2] for q in v]) for k, v in KC.items() if len(v) > 12}
+    def near_colour(kind, id_, p, own):
+        if kind not in KC: return own
+        t, c = KC[kind]; d, i = t.query((p.centroid.x, p.centroid.y), min(9, len(c))); ok = [c[j] for q, j in zip(d, i) if q < 900]
+        return ok[int(seed(id_, 21) * len(ok)) % len(ok)] if len(ok) > 2 and seed(id_, 22) < .85 else own
     recs, jobs, src = [], [], {}
     for (id_, tags, p) in B:
-        el = {'id': id_}; sh = building_shape(el, tags, p); s_, wall = height_of(el, tags, sh, real.get(id_, []), None); s_ = 'learned storeys' if s_ == 'guess' and str(id_) in STOREYS and not sh['core'] else s_; src[s_] = src.get(s_, 0) + 1; sh.update(wall=wall, lv=max(1, round((wall - .5) / sh['fh']))); lm = LANDMARKS.get(id_, {})
+        el = {'id': id_}; sh = building_shape(el, tags, p); s_, wall = height_of(el, tags, sh, real.get(id_, []), None); ph_ = MLY.get(str(id_), {}).get('wall')
+        if ph_ and s_ != 'photo' and s_ != 'osm height' and (s_ != 'osm storeys' or abs(ph_ - wall) < .35 * wall): s_, wall = 'street photo', ph_
+        if sh['kind'] == 'core' and wall > 21 and id_ not in LANDMARKS: sh.update(kind='block', fh=3.0, roof='flat')      # the modernist blocks in the centre
+        s_ = 'learned storeys' if s_ == 'guess' and str(id_) in STOREYS and not sh['core'] else s_; src[s_] = src.get(s_, 0) + 1; sh.update(wall=wall, lv=max(1, round((wall - .5) / sh['fh']))); lm = LANDMARKS.get(id_, {})
         if tags['building'] == 'tower_': sh.update(kind='stone', col='#b9b2a6', roof='flat')
         if lm.get('wall'): sh.update(wall=lm['wall'], kind=lm['kind'], roof='flat' if lm.get('flat') else 'hip', lv=max(1, round(lm['wall'] / sh['fh'])))
         if lm.get('kind') == 'stone': sh.update(col='#b9ab90')
         if sh['kind'] == 'church': sh.update(rcol='#8a4230')
         ys = [ter.at(x, z) for x, z in p.exterior.coords]; yt = sum(ys) / len(ys); roof = sh['roof']; short = min(facing(p, (1, 0))[4:]); tan = lm.get('tan') or {'core': .72, 'church': 1.0, 'house': .62, 'mid': .6}.get(sh['kind'], .55)
-        rec = dict(id=id_, y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=colours[str(id_)] if str(id_) in colours and lm.get('kind', 'core') == 'core' else sh['col'], rc=sh['rcol'])
+        rec = dict(id=id_, y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=colours[str(id_)] if str(id_) in colours and lm.get('kind', 'core') == 'core' else sh['col'] if lm or tags.get('building:colour') else near_colour(sh['kind'], id_, p, sh['col']), rc=sh['rcol'])
         if tags.get('name'): rec['n'] = tags['name']
         if str(id_) in photo and not lm.get('flat') and not lm.get('front_model'): rec['ph'] = photo[str(id_)]
         if lm.get('model'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
