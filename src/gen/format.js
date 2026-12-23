@@ -1,7 +1,7 @@
 // Reading the map files (tools/city.py: pack) and the ground of one tile. Plain JavaScript: used by the page, the tile worker and tools/cook.mjs.
 export const CAR = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'living_street', 'unclassified', 'service', 'motorway', 'motorway_link', 'trunk', 'trunk_link']);
 /** street lamps in the evening: height of the light, reach forward, 0 big or 1 small glow, strength on the ground */
-export const LAMPS = { lamp_new: [7.95, 1.88, 0, 1], lamp_old: [4.12, 0, 0, .62], pole_lamp: [7.35, 1.78, 0, .9], bulb: [5.72, 0, 1, .16] };
+export const LAMPS = { lamp_new: [7.95, 1.88, 0, 1], lamp_old: [4.12, 0, 0, .62], pole_lamp: [7.35, 1.78, 0, .9], bulb: [5.72, 0, 1, .16], hut: [2.3, 1.5, 1, .4], xtree: [13.4, 0, 0, .5], wheel_stand: [11, 1.4, 0, .6] };
 const T = { i2: Int16Array, u2: Uint16Array, u4: Uint32Array, u1: Uint8Array, i1: Int8Array, f4: Float32Array };
 export function unpack(buf) {
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;

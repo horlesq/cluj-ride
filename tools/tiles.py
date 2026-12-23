@@ -5,7 +5,7 @@
 # Usage: .venv/bin/python tools/tiles.py [i,j ...]   then: node tools/cook.mjs [i,j ...]
 import os, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from build import *
-import city as C, shapely
+import city as C, church, shapely
 from shapely.strtree import STRtree
 from scipy.spatial import cKDTree
 CAR = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'living_street', 'unclassified', 'service', 'motorway', 'trunk', 'trunk_link', 'motorway_link'}
@@ -113,7 +113,7 @@ def world():
         p = B[i][2]; dup = [j for j in tree.query(p) if j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area)]
         if not dup: kept.add(i)
         elif len(dup) == 1 and p.interiors and not B[dup[0]][2].interiors and Polygon(p.exterior).area > .8 * B[dup[0]][2].area: kept.discard(dup[0]); kept.add(i)   # mapped twice: keep the version with the courtyard
-    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water, areas, bp); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm')
+    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water, areas, bp); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm'); B = church.split(B, ter); bp = [b[2] for b in B]
     np.save(ROOT / 'build' / 'terrain.npy', h.astype(np.float32))
     for r in roads:
         if r.get('b'): r['b'] = [r2(tb.at(*r['p'][:2])), r2(tb.at(*r['p'][-2:]))]
@@ -144,18 +144,20 @@ def world():
         if lm.get('wall'): sh.update(wall=lm['wall'], kind=lm['kind'], roof='flat' if lm.get('flat') else 'hip', lv=max(1, round(lm['wall'] / sh['fh'])))
         if lm.get('kind') == 'stone': sh.update(col='#b9ab90')
         if sh['kind'] == 'church': sh.update(rcol='#8a4230')
-        ys = [ter.at(x, z) for x, z in p.exterior.coords]; yt = sum(ys) / len(ys); roof = sh['roof']; short = min(facing(p, (1, 0))[4:]); tan = lm.get('tan') or {'core': .72, 'church': 1.0, 'house': .62, 'mid': .6}.get(sh['kind'], .55)
+        ys = [ter.at(x, z) for x, z in p.exterior.coords]; yt = lm.get('yt') or sum(ys) / len(ys); roof = sh['roof']; sh.update(col=lm.get('col', sh['col'])); short = min(facing(p, (1, 0))[4:]); tan = lm.get('tan') or {'core': .72, 'church': 1.0, 'house': .62, 'mid': .6}.get(sh['kind'], .55)
         rec = dict(id=id_, y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=colours[str(id_)] if str(id_) in colours and lm.get('kind', 'core') == 'core' else sh['col'] if lm or tags.get('building:colour') else near_colour(sh['kind'], id_, p, sh['col']), rc=sh['rcol'])
         if tags.get('name'): rec['n'] = tags['name']
+        if lm.get('nw'): rec['nw'] = 1      # walls without the usual windows: a model brings them
         if str(id_) in photo and not lm.get('flat') and not lm.get('front_model'): rec['ph'] = photo[str(id_)]
         ly = LAY.get(str(id_))      # windows, balconies and storeys measured in street photos (tools/fac_apply.py)
         if ly and 'w' in ly and not lm and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
         if ly and ly.get('st'): rec['st'] = ly['st']
         if ly and ly.get('bd') and 'mw' in rec: rec['bd'] = ly['bd']
+        if tags.get('addr:housenumber'): rec['hn'] = tags['addr:housenumber'][:6]
         if lm.get('model'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
         elif roof == 'hip':
             tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); rec['t'] = round(tan, 3)
-            jobs.append([rec['t'], sh['kind'] in ('house', 'core', 'mid', 'church') and seed(id_, 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]])
+            jobs.append([rec['t'], not lm.get('hip') and sh['kind'] in ('house', 'core', 'mid', 'church') and seed(id_, 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]])
         else: jobs.append(None); rec['f'] = 1 if roof == 'flat' else 2
         recs.append((rec, tags, lm, yt + sh['wall'] + (short / 4 * tan if roof == 'hip' else 0)))
     say('height sources', src); R = C.roofs([j for j in jobs if j]); it = iter(R); roofs = [next(it) if j else None for j in jobs]; say('roofs', len(R))
@@ -182,6 +184,7 @@ def world():
     G['bt'] = np.array([tile_of(p.centroid.x, p.centroid.y) for p in bp]); G['tt'] = np.floor(T[:, :2] / TILE).astype(int); G['nt'] = {}
     for n in nodes: G['nt'].setdefault(tile_of(n[1], n[2]), []).append(n)
     sn = [Point(x, z) for _, x, z, t in nodes if t.get('shop') or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream', 'post_office', 'clinic', 'dentist', 'doctors', 'veterinary', 'bureau_de_change') or t.get('office')]; G['shops'] = STRtree(sn) if sn else None
+    ad = [(Point(x, z), t['addr:housenumber'][:6]) for _, x, z, t in nodes if t.get('addr:housenumber')]; G['addr'] = STRtree([q for q, _ in ad]) if ad else None; G['addr_n'] = [n_ for _, n_ in ad]; en_ = [Point(x, z) for _, x, z, t in nodes if t.get('entrance') in ('main', 'yes', 'staircase') or t.get('building') == 'entrance']; G['ents'] = STRtree(en_) if en_ else None; print('addresses', len(ad), 'entrances', len(en_))
     G['yaw'] = {}; G['pl'] = []      # power lines: direction at every tower, and the spans with the height of their feet
     for c, ids in plines:
         for i_, (id_, (x, z)) in enumerate(zip(ids, c)): u, v = c[max(0, i_ - 1)], c[min(len(c) - 1, i_ + 1)]; G['yaw'][id_] = round(math.atan2(v[0] - u[0], v[1] - u[1]), 3)
@@ -209,7 +212,7 @@ def tile_(key):
     street = unary_union([road_p, raised.intersection(CORE_B)]); shapely.prepare(street); mine = np.flatnonzero((g['bt'] == key).all(1)); out, land, verts, faces, far = [], [], [], [], []; bp, btree = g['bp'], g['btree']
     for n in mine:
         rec, tags, lm, top = g['recs'][n]; p = bp[n]; rec = dict(rec); ext, holes = ring_list(p); rec.update(o=flat(ext), h=[flat(x) for x in holes]); cx, cz = p.centroid.x, p.centroid.y; L_ = lambda **k: land.append(k)
-        for nm, x, z, rot, k, up in lm.get('extra', []): L_(m=nm, x=x, z=z, y=r2(ter.at(x, z) + up), r=rot, k=k, **({} if up else dict(c=5.6 if nm == 'st_michael_tower' else 3.9)))
+        for nm, x, z, rot, k, up in lm.get('extra', []): L_(m=nm, x=x, z=z, y=r2(ter.at(x, z) + up if up is not None else rec['yt'] + .1), r=rot, k=k, **({} if up or up is None else dict(c=5.6 if nm == 'st_michael_tower' else 3.9)))
         if lm.get('model'): x, z, dx, dz, L, W = facing(p, lm['front']); L_(m=lm['model'], x=lm['at'][0], z=lm['at'][1], y=r2(rec['yt'] + .6), r=round(math.atan2(dx, dz), 4), k=lm['at'][2]); rec['ri'] = [0, 0, 0, 0]; rec['e'] = []; out.append(rec); continue
         if lm.get('front_model'): x, z, dx, dz, L, W = facing(p, lm['front']); L_(m=lm['front_model'], x=r2(x + dx * (L / 2 - .2)), z=r2(z + dz * (L / 2 - .2)), y=r2(ter.at(x + dx * L / 2, z + dz * L / 2)), r=round(math.atan2(dx, dz), 4), k=round(W / lm['width'], 3) if lm['width'] else 1.0, front=1)
         id_ = rec['id']
@@ -222,6 +225,22 @@ def tile_(key):
             e = ''
             for s, t in zip(ring, ring[1:] + ring[:1]): dx, dz = t[0] - s[0], t[1] - s[1]; L = math.hypot(dx, dz) or 1; mx, mz = (s[0] + t[0]) / 2, (s[1] + t[1]) / 2; nx, nz = dz / L, -dx / L; pt = Point(mx + nx * .5, mz + nz * .5); e += '2' if any(q != n and bp[q].contains(pt) for q in btree.query(pt)) else '0' if street.distance(Point(mx + nx, mz + nz)) < 9 else '1'
             fl.append(e)
+        if not rec.get('hn') and g['addr'] is not None:      # house number from an address point in or at the building
+            q_ = g['addr'].query(p, 'dwithin', 1.5)
+            if len(q_): rec['hn'] = g['addr_n'][min(q_, key=lambda k_: p.distance(g['addr'].geometries[k_]))]
+        if g['ents'] is not None:      # real entrances: [ring, edge, cm from the left end seen from the street]
+            en = []
+            for k_ in g['ents'].query(p, 'dwithin', 1.2):
+                P_ = g['ents'].geometries[k_]; best_ = None
+                for ri_, ring_ in enumerate([ring_list(p)[0], *ring_list(p)[1]]):
+                    m_ = len(ring_)
+                    for i_ in range(m_):
+                        (ax, az), (bx, bz) = ring_[i_][:2], ring_[(i_ + 1) % m_][:2]; L_ = math.dist((ax, az), (bx, bz))
+                        if L_ < 2.2: continue
+                        t_ = min(1, max(0, ((P_.x - ax) * (bx - ax) + (P_.y - az) * (bz - az)) / L_ ** 2)); d_ = math.dist((ax + (bx - ax) * t_, az + (bz - az) * t_), (P_.x, P_.y))
+                        if best_ is None or d_ < best_[0]: best_ = (d_, ri_, i_, int(100 * min(L_ - .9, max(.9, L_ * (1 - t_)))))
+                if best_ and best_[0] < 1.3: en.append(list(best_[1:]))
+            if en: rec['en'] = sorted(en)
         if g['shops'] is not None and len(g['shops'].query(p, 'dwithin', 4.5)): rec['s'] = 1      # the map knows a shop, bank or restaurant here
         rec['e'] = fl; r = g['roofs'][n]
         if not r: rec['f'] = rec.get('f', 1); rec.pop('t', None); v, ix = triangulate(p); r = dict(v=[c for x, z in v for c in (x, z, 0)], f=[ix[q:q + 3] for q in range(0, len(ix), 3)], g=[])

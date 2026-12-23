@@ -155,9 +155,11 @@ def hedge_ring(rx, ry, w, h, gaps=(), n=60, y0=0, x0=0):
         a = i / n * math.tau
         if any(abs((a - g + math.pi) % math.tau - math.pi) < .09 for g in gaps): continue
         r = rng.uniform(.92, 1.06); ball((x0 + rx * math.cos(a), y0 + ry * math.sin(a), h * .48), w * r, HEDGE if i % 3 else HEDGE2, (1, 1, h / w * .56), 2)
+def fine(o, cuts=5): # shading is stored in the corners: big faces need more of them, or corners hidden in a buttress darken the whole wall
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 3], cuts=cuts, use_grid_fill=True); bm.to_mesh(o.data); bm.free(); return o
 # St Michael's tower: buttressed square, octagonal belfry from 40 m, slate spire to 78 m, cross
 for i, (z0, z1, w0, w1) in enumerate(((-4, 15.5, 5.6, 5.35), (15.5, 28, 5.2, 4.95), (28, 40, 4.8, 4.55))):
-    ngon([(w0, z0), (w1, z1 - .5), (w1 + .3, z1 - .35), (w1 + .3, z1), (w1 - .1, z1 + .15)], LIME, 4)
+    fine(ngon([(w0, z0), (w1, z1 - .5), (w1 + .3, z1 - .35), (w1 + .3, z1), (w1 - .1, z1 + .15)], LIME, 4))
     for sx in (1, -1):
         for sy in (1, -1):
             for t in range(3): zz = z0 + (z1 - z0) * (t + .5) / 3; k = 1.55 - i * .25 - t * .12; w = w0 + (w1 - w0) * (t + .5) / 3; box((sx * (w - .15), sy * (w - .15), zz), (k * 1.5, k * 1.5, (z1 - z0) / 3 + .05), LIME2 if t % 2 else LIME, .12, (0, 0, math.pi / 4))
@@ -166,13 +168,11 @@ for k in range(4):
     lancet(1.5, 5.0, at=P(0, -5.52, 6), rz=rz, fr=LIME2); lancet(1.6, 5.4, at=P(0, -5.12, 18.6), rz=rz, fr=LIME2); ring = [(1.15 * math.cos(t / 20 * math.tau), 1.15 * math.sin(t / 20 * math.tau)) for t in range(20)]; shape(ring, .3, LIME2, [[(x * .72, y * .72) for x, y in ring]], P(0, -4.86, 33.6), rz, .03); shape([(x * .74, y * .74) for x, y in ring], .1, DARK, (), P(0, -4.74, 33.6), rz, .01); [box(P(0, -4.82, 33.6), (1.6, .08, .1), LIME2, 0, (0, t * math.pi / 4, rz)) for t in range(4)]
     box(P(0, -4.75, 40.6), (9.6, .5, .5), LIME, .08); [box(P(x, -4.75, 41.2), (.22, .22, .9), LIME, .02) for x in np.linspace(-4.4, 4.4, 9)]; box(P(0, -4.75, 41.75), (9.6, .4, .2), LIME, .04)
     pinnacle(*P(4.55, -4.55, 39.8), .55, 5.5, LIME)
-ngon([(3.95, 40), (3.75, 52.5), (4.0, 52.8), (4.0, 53.2), (3.65, 53.4), (3.5, 60.6), (3.95, 61), (3.95, 61.6), (3.5, 61.9)], LIME, 8)
+fine(ngon([(3.95, 40), (3.75, 52.5), (4.0, 52.8), (4.0, 53.2), (3.65, 53.4), (3.5, 60.6), (3.95, 61), (3.95, 61.6), (3.5, 61.9)], LIME, 8), 4)
 for k in range(8):
     rz = k * math.pi / 4; M = Matrix.Rotation(rz, 3, 'Z'); P = lambda x, y, z: M @ Vector((x, y, z)); lancet(1.5, 7.2, at=P(0, -3.9, 43.3), rz=rz, louv=True, fr=LIME2); a = rz + math.pi / 8; tube([(4.15 * math.cos(a), 4.15 * math.sin(a), 40), (3.85 * math.cos(a), 3.85 * math.sin(a), 61)], .2, LIME2, 6, 1)
     if k % 2 == 0: cyl(P(0, -3.68, 57), 1.35, .12, WHITE, 24, rot=(math.pi / 2, 0, rz)); [box(P(1.12 * math.sin(t / 12 * math.tau), -3.76, 57 + 1.12 * math.cos(t / 12 * math.tau)), (.08, .04, .26), BLACK, 0, (0, t / 12 * math.tau, rz)) for t in range(12)]; box(P(.25, -3.78, 57.2), (.7, .04, .1), BLACK, 0, (0, -.7, rz)); box(P(0, -3.78, 57.45), (.08, .04, 1.05), BLACK, 0, (0, .1, rz))
 ngon([(3.7, 61.7), (3.3, 62.6), (.16, 77.2)], SLATE, 8); ball((0, 0, 77.4), .32, GOLD); box((0, 0, 78.9), (.12, .12, 2.8), GOLD, 0); box((0, 0, 79.4), (1.1, .12, .12), GOLD, 0); done('st_michael_tower', L, 2.0)
-# ridge turret of the chancel
-ngon([(.9, -2), (.9, 1.6), (1.15, 1.7), (1.15, 1.9), (.75, 2.0), (.7, 3.8), (1.0, 3.9), (.9, 4.3), (.95, 5.0), (.6, 5.6), (.25, 6.1), (.12, 7)], RUST, 8); box((0, 0, 7.6), (.08, .08, 1.4), GOLD, 0); box((0, 0, 7.8), (.5, .08, .08), GOLD, 0); done('chancel_turret', L, .6)
 # Matthias Corvinus: round bastion, stone ramp behind, two groups of captains with banners, clipped hedge. The king rides towards -Y.
 ngon([(6.2, -.4), (6.2, .35), (5.7, .4), (5.7, .75), (5.2, .8)], GRAN, 24); lathe([(2.75, .75), (2.7, 1.2), (2.45, 1.35), (2.05, 5.3), (2.3, 5.6), (2.42, 5.75), (2.42, 6.35), (2.2, 6.4), (2.2, 6.55), (.1, 6.55)], GRAN, 28, smooth=35)
 for i in range(18): a = i / 18 * math.tau; box((2.38 * math.cos(a), 2.38 * math.sin(a), 5.55), (.3, .34, .6), GRAN2, .04, (0, 0, a))

@@ -3,6 +3,8 @@ import { city as lit } from './shading.js';
 import { load } from './models.js';
 import { track, ver } from './data.js';
 import { CAR } from './gen/format.js';
+import { XMAS } from './market.js';
+import { KEY as MARKET, LANES } from './gen/market.js';
 
 // Pedestrians: MakeHuman characters walking with CMU motion capture. The poses are in one texture (bones x frames), so the GPU
 // animates everybody and a crowd costs one draw call per character. They stroll along footpaths and pavements near the player.
@@ -28,7 +30,7 @@ export async function buildPeople(city, scene, q) {
   });
   // ---- where people walk: footpaths, squares and pavements of the loaded tiles
   const G = city.ground, grid = new Map(), own = new Map(); let into = null; const add = (pts, w) => { let L = 0; const d = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); d.push(L); } if (L < 14) return; const p = { pts, d, L, w }; for (let s = 0; s < L; s += 30) { const [x, z] = along(p, s), k = `${Math.floor(x / 60)},${Math.floor(z / 60)}`; if (!grid.has(k)) grid.set(k, []); const l = grid.get(k); if (!l.includes(p)) { l.push(p); into.push([k, p]); } } };
-  const paths = (t) => { own.set(t.key, into = []); for (const e of city.edgesOf(t.key)) { const r = city.roads[e[2]], P = []; if (r.ly < 0) continue; for (let i = e[3]; i <= e[4]; i++) P.push([r.p[2 * i], r.p[2 * i + 1]]); if (r.t === 'pedestrian') { add(P, 3); add(P.map((p) => [...p]), 4); } else if (r.t === 'footway') add(P, .8);
+  const paths = (t) => { own.set(t.key, into = []); if (XMAS && t.key === MARKET) for (const l of LANES) { add(l, 1); add(l.map((p) => [...p]), 1.2); add(l.map((p) => [...p]), .8); } for (const e of city.edgesOf(t.key)) { const r = city.roads[e[2]], P = []; if (r.ly < 0) continue; for (let i = e[3]; i <= e[4]; i++) P.push([r.p[2 * i], r.p[2 * i + 1]]); if (r.t === 'pedestrian') { add(P, 3); add(P.map((p) => [...p]), 4); } else if (r.t === 'footway') add(P, .8);
     else if (CAR.has(r.t) && r.t !== 'service' && !/motorway|trunk/.test(r.t) && !r.b) for (const s of [-1, 1]) { const o = (r.w / 2 + 1.25) * s; add(P.map(([x, z], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / l * o, z + (b[0] - a[0]) / l * o]; }), .5); } } };
   const crowd = []; for (let i = 0; i < q.people; i++) crowd.push({ c: cast[i % cast.length], on: false, ph: Math.random(), s: .95 + Math.random() * .09, x: 1e6, z: 0, y: 0, h: 0, v: 0 });
   const spawn = (a, px, pz, fx, fz, first) => { for (let t = 0; t < 8; t++) { const an = Math.random() * 6.283, r = first ? 12 + Math.random() * 85 : 60 + Math.random() * 45, x = px + Math.cos(an) * r, z = pz + Math.sin(an) * r; if (!first && r < 80 && (x - px) * fx + (z - pz) * fz > 0) continue; const l = grid.get(`${Math.floor(x / 60)},${Math.floor(z / 60)}`); if (!l) continue; const p = l[(Math.random() * l.length) | 0]; let s = Math.random() * p.L; const w = along(p, s); if (Math.hypot(w[0] - px, w[1] - pz) > 115 || (!first && Math.hypot(w[0] - px, w[1] - pz) < 45) || G.kind(w[0], w[1]) === 1) continue; Object.assign(a, { p, go: null, out: 0, sd: s, dir: Math.random() < .5 ? 1 : -1, off: (Math.random() * 2 - 1) * p.w, on: true, x: w[0], z: w[1], y: G.top(w[0], w[1]), stand: Math.random() < .12 ? 8 + Math.random() * 20 : 0, dodge: 0, hit: 0, want: a.c.I.speed * (a.c.I.speed < 1 ? 1.35 : .88) * (.9 + Math.random() * .2) }); return; } };

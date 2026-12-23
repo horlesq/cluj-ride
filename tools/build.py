@@ -354,7 +354,7 @@ def roof_mesh(poly, roof, pitch, cap=9.0):
 
 # Hand-checked landmarks, by OSM id. "model" replaces the generated building with a Blender model (tools/blender/props.py).
 LANDMARKS = {
-    12141980: dict(wall=19.5, tan=1.3, kind='church', extra=[('st_michael_tower', 0.0, -31.0, 0.12, 1.0, 0), ('chancel_turret', 29.0, -14.5, 0.0, 1.0, 32.5)]),   # St. Michael's
+    12141980: dict(wall=19.5, tan=1.3, kind='church', extra=[('st_michael_tower', 0.0, -31.0, 0.12, 1.0, 0)]),   # St. Michael's
     202370084: dict(model='cathedral', front=(.2, 1), at=(521, -231.5, 1.05)),                                   # Orthodox cathedral, entrance to the square in the south
     202370085: dict(wall=15.0, flat=True, kind='public', front_model='theatre', front=(-.35, -1), width=28.5),   # National Theatre
     202393354: dict(wall=15.0, tan=.95, kind='church', front_model='transfiguration', front=(-.25, -1), width=0),    # Transfiguration church on Bulevardul Eroilor
