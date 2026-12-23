@@ -16,7 +16,7 @@ function style(b, h) {
     case 'core': { const up = pick([F.cu_plain, F.cu_pediment, F.cu_arched, F.cu_baroque, F.cu_plain, F.cu_twin], r), shop = pick([F.cg_shop_arch, F.cg_shop_wood, F.cg_shop_door], q); return { bay: 3.2, shop: [shop, pick([shop, F.cg_shop_door, F.cg_shop_wood], h(3)), F.cg_window, F.cg_gate], quiet: [F.cg_window, F.cg_window, F.cg_window, h(4) < .5 ? F.cg_door : F.cg_gate], up: [up, h(5) < .3 ? pick([F.cu_plain, F.cu_twin, F.cu_pediment], h(6)) : up, 1, h(7) < .45 ? F.cu_balcony : up] }; }
     case 'mid': { const old = r < .55, up = old ? pick([F.cu_plain, F.hs_window2, F.cu_pediment], q) : F.hs_window; return { bay: 3.2, shop: b.s ? [F.cg_shop_door, F.cg_window, up, F.cg_door] : [up, F.cg_window, up, F.cg_door], quiet: [old ? F.cg_window : up, up, up, F.cg_door], up: [up, up, 0, up] }; }
     case 'house': { const w = r < .5 ? F.hs_window : F.hs_window2; return { bay: 3.4, shop: [w, w, w, F.hs_door], quiet: [w, w, w, F.hs_door], up: [w, w, 0, w] }; }
-    case 'block': return { bay: 3.4, shop: b.s ? (q < .5 ? [F.in_shop, F.cg_shop_door, F.in_shop, F.bl_entry] : [F.in_shop, F.bl_window, F.md_glass, F.bl_entry]) : [F.bl_window, F.bl_window, F.bl_window_ac, F.bl_entry], quiet: [F.bl_window, F.bl_window_ac, F.bl_window, F.bl_entry], up: [F.bl_window, r < .6 ? F.bl_loggia : F.bl_balcony, 2, F.bl_window_ac] };
+    case 'block': return { bay: b.st ? b.st[0] / 100 : 3.4, shop: b.s ? (q < .5 ? [F.in_shop, F.cg_shop_door, F.in_shop, F.bl_entry] : [F.in_shop, F.bl_window, F.md_glass, F.bl_entry]) : [F.bl_window, F.bl_window, F.bl_window_ac, F.bl_entry], quiet: [F.bl_window, F.bl_window_ac, F.bl_window, F.bl_entry], up: [F.bl_window, r < .34 ? F.bl_loggia : F.bl_balcony, 2 + (b.st ? Math.min(85, Math.max(b.st[1], 24 + (h(6) * 26 | 0))) : 42), F.bl_window_ac] };
     case 'public': return r < .72 ? { bay: 3.4, shop: [F.pb_window, F.pb_window, F.pb_window, F.pb_door], quiet: [F.pb_window, F.pb_window, F.pb_window, F.pb_door], up: [F.pb_window, F.pb_window, 0, F.pb_window] } : { bay: 3.2, shop: b.s ? [F.in_shop, F.md_glass, F.in_shop, F.in_shop] : [F.md_glass, F.md_strip, F.md_glass, F.pb_door], quiet: [F.md_strip, F.md_strip, F.md_glass, F.pb_door], up: q < .5 ? [F.md_glass, F.md_glass, 0, F.md_glass] : [F.md_strip, F.md_strip, 0, F.md_strip] };
     case 'industrial': return { bay: 4, shop: [F.in_shop, F.in_shop, F.in_clad, F.in_shop], quiet: [F.in_clad, F.in_clad, F.in_clad, F.in_clad], up: [F.in_clad, F.in_clad, 0, F.in_clad] };
     case 'church': return { bay: 5.6, one: true, shop: [F.ch_lancet, F.ch_lancet, F.ch_lancet, F.ch_lancet], quiet: [F.ch_lancet, F.ch_lancet, F.ch_lancet, F.ch_lancet], up: [NONE, NONE, 0, NONE] };
@@ -42,14 +42,19 @@ class Tile {
 }
 
 /** t = { buildings, roofs: { v, f }, O }; geo = false only lists the street fronts (for the furniture). Returns { geos, colliders, onRoof, facades }. */
+const f32 = Math.fround, h11 = (p) => { p = f32(p * f32(.1031)); p = f32(p - Math.floor(p)); p = f32(p * f32(p + f32(33.33))); p = f32(p * f32(p + p)); return p - Math.floor(p); }; // the same dice as in the wall shader
+const FRAC = { [F.bl_window]: .559, [F.hs_window]: .4375, [F.hs_window2]: .344, [F.pb_window]: .647, [F.cu_plain]: .3625, [F.cu_pediment]: .3625, [F.cu_arched]: .375, [F.cu_baroque]: .3625, [F.cg_window]: .344, [F.bl_balcony]: .93, [F.bl_loggia]: .93, [F.in_shop]: .95, [F.cg_shop_door]: .844, [F.cg_door]: .375, [F.hs_door]: .3125, [F.bl_entry]: .47 };
+const BALC = ['#b9b4a8', '#c9c2b0', '#a4552f', '#7a8f9c', '#8fa37d', '#d8d3c4', '#b7783f', '#90403a'];
 export function buildBuildings(t, q, geo = true) {
-  const O = t.O, photo = new Photo(O), T = new Tile(O), ro = { p: new Buf(Int16Array), n: new Buf(Int8Array), c: new Buf(Uint8Array) }, colliders = [], onRoof = { chimney: [], dormer: [], antenna: [], roof_hut: [], roof_vents: [] }, facades = [], R = t.roofs, PL = [NONE, NONE, NONE, NONE];
+  const O = t.O, photo = new Photo(O), T = new Tile(O), ro = { p: new Buf(Int16Array), n: new Buf(Int8Array), c: new Buf(Uint8Array) }, colliders = [], onRoof = { chimney: [], dormer: [], antenna: [], roof_hut: [], roof_vents: [] }, facades = [], parts = {}, R = t.roofs, PL = [NONE, NONE, NONE, NONE];
   for (const b of t.buildings) {
     const top = b.yt + b.wh, rings = [b.o, ...b.h], h = (s) => hash((b.id % 2147483647) * 31 + s * 977), [cx, cz] = b.o;
     rings.forEach((r) => { for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; colliders.push(r[i], r[i + 1], r[j], r[j + 1], b.y - 2, top); } });
     if (b.hide) continue;
     const S = style(b, h), seed = h(9), k = .94 + h(10) * .12, c = rgb(b.c).map((x) => x * k), fh = S.one ? b.wh - .4 : b.fh, lv = S.one ? 1 : b.lv, fancy = b.k === 'core' || b.k === 'public' || b.k === 'church' || (b.k === 'mid' && h(1) < .55);
     const trim = b.k === 'stone' || b.k === 'church' ? c.map((x) => x * .9) : c.map((x) => x * .55 + .33); let doorDone = false;
+    const put = (n, x, y, z, yaw, k, c, sx = 1) => (parts[n] ??= []).push(x, y, z, yaw, k, c[0], c[1], c[2], sx), balcony = rgb(b.st?.[2] || (h(22) < .45 ? b.c : BALC[h(23) * BALC.length | 0])), open = h(21) < .55 ? 'balc_solid' : 'balc_bars', shut = b.k === 'block' ? .2 + h(24) * .5 : 0;
+    const hang = (X, w, y, a, e, L, nx, nz, id) => { const t = X / L, r = hash(b.id % 99991 + id * 7919); put(r < shut ? 'balc_closed' : open, e[0] + (a[0] - e[0]) * t, y, e[1] + (a[1] - e[1]) * t, Math.atan2(nx, nz), 1, r < shut * .4 ? [.72, .72, .7] : balcony, Math.max(.45, Math.min(2.4, w / 3))); };
     rings.forEach((r, ri) => {
       const n = r.length / 2, fl = b.e[ri], V = (i) => [r[2 * ((i + n) % n)], r[2 * ((i + n) % n) + 1]], N = []; for (let i = 0; i < n; i++) { const a = V(i), e = V(i + 1), dx = e[0] - a[0], dz = e[1] - a[1], L = Math.hypot(dx, dz) || 1; N.push([dz / L, -dx / L, L]); }
       const miter = (i, d) => { const a = N[(i - 1 + n) % n], e = N[i % n], p = V(i); let mx = a[0] + e[0], mz = a[1] + e[1]; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; const s = d / Math.max(.45, mx * e[0] + mz * e[1]); return [p[0] + mx * s, p[1] + mz * s]; };
@@ -60,7 +65,25 @@ export function buildBuildings(t, q, geo = true) {
         const A = [fh, lv + (nb ? nb * 64 : 0), seed + (i * 7 % 13), nb ? bay : 0], yb = b.y - 1.6, mg = nb ? (L - nb * bay) / 2 : 0;
         // seen from the street, a wall runs from e (left) to a (right)
         const ph = q.photo && b.ph?.find((f) => f[0] === ri && f[1] === i); if (ph) { photo.quad(a, e, nx, nz, b.yt, top, ph); T.quad([[a[0], yb, a[1]], [a[0], b.yt + .02, a[1]], [e[0], b.yt + .02, e[1]], [e[0], yb, e[1]]], [nx, 0, nz], [[L, yb - b.yt], [L, 0], [0, 0], [0, yb - b.yt]], c, [fh, lv, seed, 0], PL, PL); }
+        else if (b.mw && kind !== '2' && b.mw.some((m) => m[0] === ri && m[1] === i)) { // measured: every column where the photos show it
+          const m = b.mw.find((m) => m[0] === ri && m[1] === i), at = (x) => [e[0] + (a[0] - e[0]) * x / L, e[1] + (a[1] - e[1]) * x / L], g0 = b.g0, win = b.k === 'block' ? F.bl_window : b.k === 'core' ? S.up[0] : b.k === 'public' ? F.pb_window : F.hs_window, sd = seed + (i * 7 % 13);
+          const zone = (cols, y0, y1, fh, lv, v0, mod) => { let x0 = 0; const q = (x1, x2, A, u, off) => { if (x2 - x1 < .02) return; const p = at(x1), r = at(x2); T.quad([[r[0], y0, r[1]], [r[0], y1, r[1]], [p[0], y1, p[1]], [p[0], y0, p[1]]], [nx, 0, nz], [[x2 - off, v0], [x2 - off, v0 + y1 - y0], [x1 - off, v0 + y1 - y0], [x1 - off, v0]], c, A, u, u); };
+            cols.forEach(([x, w, ty], k) => { const u = mod(ty, w), s = Math.max(.5, w / (FRAC[u] || .5)), l = Math.max(x0, k ? (cols[k - 1][0] + cols[k - 1][1] / 2 + x - w / 2) / 2 : 0, x - s / 2, 0), r = Math.min(L, x + s / 2, k < cols.length - 1 ? (x + w / 2 + cols[k + 1][0] - cols[k + 1][1] / 2) / 2 : L); if (r - l < .2) return; q(x0, l, [fh, lv, sd, 0], PL, 0); q(l, r, [fh, lv + 64, sd + k * .037, s], [u, u, u, u], x - s / 2); x0 = r; }); q(x0, L, [fh, lv, sd, 0], PL, 0); };
+          const tri = (v) => { const o = []; for (let k = 0; k < v.length; k += 3) o.push([v[k] / 100, v[k + 1] / 100, v[k + 2]]); return o; }, up = tri(m[2]), gr = m[3].length ? tri(m[3]) : up.map(([x, w]) => [x, w, 0]); let door = gr.some((q) => q[2] === 3);
+          if (!door && street && !doorDone && gr.length > 1) { const k = gr.length >> 1; gr[k] = [gr[k][0], 1.5, 3]; } if (street) doorDone = true;
+          zone(gr, yb, b.yt + g0, g0, 1, yb - b.yt, (ty, w) => ty === 4 ? (b.k === 'block' || b.k === 'public' ? F.in_shop : F.cg_shop_door) : ty === 3 ? (b.k === 'block' ? F.bl_entry : b.k === 'core' ? F.cg_door : F.hs_door) : b.k === 'core' ? F.cg_window : win);
+          zone(up, b.yt + g0, top, b.fh, lv, b.fh, (ty, w) => ty === 1 ? F.bl_balcony : ty === 2 ? F.bl_loggia : win);
+          up.forEach(([x, w, ty], k) => { if (ty) for (let f = 1; f < lv; f++) { const y = b.yt + g0 + (f - 1) * b.fh; if (y + 2.3 < top) hang(x, w, y + .1, a, e, L, nx, nz, f * 41 + k); } });
+          for (const [x, w, ty] of gr) { const p = at(x), yw = Math.atan2(nx, nz); if (ty === 3 && b.k === 'block') put('canopy', p[0], b.yt + .05, p[1], yw, 1, balcony); if (ty === 4 && hash(x * 977 + b.id % 9973) < .45) put('awning', p[0], b.yt - .1, p[1], yw, 1, rgb(BALC[hash(x * 31 + b.id % 997) * BALC.length | 0]), Math.max(.5, w / 3)); }
+        }
         else T.quad([[a[0], yb, a[1]], [a[0], top, a[1]], [e[0], top, e[1]], [e[0], yb, e[1]]], [nx, 0, nz], [[L - mg, yb - b.yt], [L - mg, b.wh], [-mg, b.wh], [-mg, yb - b.yt]], c, A, nb ? g : PL, nb ? S.up : PL);
+        if (!ph && nb && b.k === 'block' && kind !== '2' && !b.mw?.some((m) => m[0] === ri && m[1] === i)) {
+          const sd = Math.round(A[2] * 1000) / 1000, yw = Math.atan2(nx, nz); if (S.up[1] === F.bl_balcony) for (let k = 0; k < nb; k++) if (h11(f32(f32((k % 4) * f32(2.3)) + f32(Math.floor(sd) * f32(9.1)))) < (S.up[2] - 2) / 100) for (let f = 1; f < lv; f++) if ((f + .8) * fh < b.wh) hang(mg + (k + .5) * bay, bay * .92, b.yt + f * fh + .08, a, e, L, nx, nz, f * 41 + k + i * 1009);
+          if (street && g[3] === F.bl_entry) { const k = Math.floor(nb * h11(f32(sd * f32(5.1)))), x = mg + (k + .5) * bay; put('canopy', e[0] + (a[0] - e[0]) * x / L, b.yt + .05, e[1] + (a[1] - e[1]) * x / L, yw, 1, balcony); }
+        }
+        if (!ph && nb && b.k === 'core' && S.up[2] === 1 && S.up[3] === F.cu_balcony && kind !== '2' && !b.mw?.some((m) => m[0] === ri && m[1] === i) && lv > 1) { // the iron balconies of the old town, where the picture has a balcony door
+          const c0 = Math.floor((nb - .5) * .5); for (const k of new Set(nb > 6.5 ? [c0, 1, nb - 2] : [c0])) { const x = mg + (k + .5) * bay; put('balc_bars', e[0] + (a[0] - e[0]) * x / L, b.yt + fh + .1, e[1] + (a[1] - e[1]) * x / L, Math.atan2(nx, nz), .78, [1, 1, 1], bay * .3); }
+        }
         if (street && L > 2.4) facades.push({ b, a, e, nx, nz, L, nb, bay, photo: !!ph, shop: b.k === 'core' || b.k === 'mid' || b.k === 'block' || b.k === 'industrial' || b.k === 'public' });
         if (kind === '2' && !b.f) continue;
         // mouldings: a profile (out, up) swept along the edge
@@ -88,7 +111,7 @@ export function buildBuildings(t, q, geo = true) {
     } else if (b.k === 'block' && h(60) < .8) onRoof.antenna.push([cx + (b.o[4] - cx) * .4, top, cz + (b.o[5] - cz) * .4, h(61) * 6, 1.4]);
   }
   const geos = geo ? [T.geo(), ro.p.length ? { mat: 'roof', shadow: 1, a: { position: [ro.p.done(), 4], normal: [ro.n.done(), 4, 1], rcl: [ro.c.done(), 4] } } : null, photo.geo()].filter(Boolean) : [];
-  return { geos, colliders: new Float32Array(colliders), onRoof, facades };
+  return { geos, colliders: new Float32Array(colliders), onRoof, facades, parts };
 }
 function roofTint(b) { return b.f ? [.36, .355, .34] : rgb(b.rc); }
 export function inside(r, [x, z]) { let c = false; for (let i = 0, n = r.length, j = n - 2; i < n; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; }

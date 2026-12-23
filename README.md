@@ -33,6 +33,17 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 
 The relief is stretched on purpose (`stretch()` in `tools/build.py`); `city.lift` holds the difference, so effort, routes and the display use real slopes and altitudes. Before measuring in photos (`tools/mly_*.py`, `pano.py`), rebuild with `RELIEF=0`.
 
+### Public transport, facades, signs, sounds
+
+| Step | Command | Writes |
+|---|---|---|
+| Lines and stops (before the map build) | `tools/transit.py` | `public/data/transit.bin` |
+| Walls seen straight on | `tools/fac_rect.py`, then `OWL=0 tools/fac_seg.sh` (GPU) | `raw/mly/rect` |
+| Window and balcony layouts | `tools/fac_layout.py`, `tools/fac_apply.py` | `raw/mly/layout.json` (read by the map build) |
+| Signs, lamps, poles in photos | `tools/mly_features.py` | `raw/mly/features.json` |
+| Sounds | `tools/sounds.py` (sources in `raw/snd`) | `public/snd` |
+| Models | `tools/bl.sh fleet.py`, `parts.py`, `signs.py` | buses, tram, balconies, traffic signs |
+
 ### Matching the real city
 
 Order matters; each step is optional, `build.py` uses whatever exists in `raw/pano`.
@@ -65,6 +76,8 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/gen/details.js` | Cluj Bike stations, playgrounds, pitches, waste, lockers, signs, power lines from the map; front fences, bushes, carpet frames by rule |
 | `src/grass.js`, `birds.js` | grass close to the rider, pigeons on the squares (not on phones) |
 | `src/trees.js`, `world.js`, `models.js` | trees, landmarks, furniture; many copies with two levels of detail |
+| `src/transit.js` | CTP lines on their real routes, stops, displays, departure board |
+| `src/audio.js` | recorded sounds shaped by speed, ground and surroundings |
 | `src/bike.js`, `physics.js` | riding model with hills and e-bike, collisions (Rapier) |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
 | `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |

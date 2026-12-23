@@ -1,0 +1,53 @@
+# Parts that stand out of the walls (2026-12-23): balconies (3 m wide, stretched to the measured width), entrance canopy, shop awning, air conditioner, dish.
+# Origin: on the wall plane, at floor level, middle; the street is at -Y. Exports build/models/parts.glb
+import sys; sys.path.insert(0, '/w/tools/blender')
+exec(open('/w/tools/blender/props.py').read().split('# ------------------------------------------------ street furniture')[0])
+PNT = mat('dpaint', '#ffffff', .75); PAINTED.add('dpaint'); SLAB = mat('slab', '#9d9a93', .9); PVC = mat('pvc', '#e9ebea', .35); GLZ = mat('glz', '#6d7f8c', .1, .25); BAR = mat('bar', '#3b3f43', .5, .5); GRY = mat('gry', '#7d8286', .5, .4); WHT = mat('wht', '#e6e7e4', .45); FAN = mat('fan', '#2a2d30', .7); RUG = [mat('rug1', '#8f2f2b', .95), mat('rug2', '#d9d4c6', .95), mat('rug3', '#3d5f8a', .95)]; GRN = mat('grn', '#4d7a35', .85); POT = mat('potc', '#a4512f', .8)
+D = lambda n, **k: done(n, 'parts', **k); W, DP = 3.0, 1.1
+def slab(): box((0, -DP / 2, -.09), (W, DP, .16), SLAB, .008)
+def boxes():
+    box((-.95, -.22, .3), (.5, .3, .55), GRY, .02); box((.7, -.98, 1.05), (.7, .16, .14), POT, .02); [ball((.45 + i * .17, -.98, 1.18), .1, GRN, (1, 1, .8), 1) for i in range(4)]
+def bars():
+    slab(); [box((x, -DP + .03, .52), (.035, .035, 1.0), BAR, .004) for x in (-W / 2 + .03, -.5, .5, W / 2 - .03)]; box((0, -DP + .03, 1.02), (W, .05, .045), BAR, .005); box((0, -DP + .03, .12), (W, .03, .03), BAR, 0)
+    [box((-W / 2 + .1 + i * .117, -DP + .03, .57), (.014, .014, .88), BAR, 0) for i in range(25)]; [box((sg * (W / 2 - .03), -DP / 2, 1.02), (.045, DP, .045), BAR, .005) for sg in (1, -1)]; [box((sg * (W / 2 - .03), -.12 - i * .125, .57), (.014, .014, .88), BAR, 0) for sg in (1, -1) for i in range(8)]
+    boxes(); D('balc_bars', ao=.5)
+def solid():
+    slab(); box((0, -DP + .04, .48), (W, .07, 1.0), PNT, .008); [box((sg * (W / 2 - .035), -DP / 2 + .02, .48), (.07, DP - .06, 1.0), PNT, .008) for sg in (1, -1)]; box((0, -DP + .04, 1.0), (W + .03, .12, .05), SLAB, .006)
+    tube([(-1.35, -DP - .16, 1.25), (1.35, -DP - .16, 1.25)], .008, BAR, 4); [box((-.9 + i * .52, -DP - .16, 1.0 - .04 * (i % 2)), (.4, .012, .5), RUG[i % 3], 0) for i in range(3)]; D('balc_solid', ao=.5)
+def closed():
+    slab(); box((0, -DP + .04, .48), (W, .07, 1.0), PNT, .008); [box((sg * (W / 2 - .035), -DP / 2 + .02, .48), (.07, DP - .06, 1.0), PNT, .008) for sg in (1, -1)]; box((0, -DP + .05, 1.72), (W - .06, .03, 1.42), GLZ, 0); [box((sg * (W / 2 - .04), -DP / 2, 1.72), (.03, DP - .1, 1.42), GLZ, 0) for sg in (1, -1)]
+    [box((x, -DP + .04, 1.72), (.07, .06, 1.46), PVC, .005) for x in (-W / 2 + .04, -.75, 0, .75, W / 2 - .04)]; [box((0, -DP + .04, z), (W, .065, .07), PVC, .005) for z in (1.02, 2.44)]; [box((sg * (W / 2 - .04), -DP / 2, z), (.06, DP, .07), PVC, .005) for sg in (1, -1) for z in (1.02, 2.44)]; [box((sg * (W / 2 - .04), -.06, 1.72), (.06, .07, 1.46), PVC, .005) for sg in (1, -1)]; box((0, -DP / 2, 2.52), (W + .06, DP + .06, .06), SLAB, .008); D('balc_closed', ao=.5)
+bars(); solid(); closed()
+box((0, -.75, 2.55), (2.6, 1.5, .14), SLAB, .015); box((0, -1.49, 2.55), (2.64, .04, .2), PNT, .006); [tube([(x, -1.35, .16), (x, -1.35, 2.5)], .045, GRY, 8) for x in (-1.15, 1.15)]; box((0, -.7, .08), (2.6, 1.4, .16), SLAB, .015); box((0, -1.55, .0), (2.6, .36, .1), SLAB, .01); D('canopy', ao=.5)
+me = bpy.data.meshes.new('aw'); bm = bmesh.new(); pr = [(0, 3.0), (-1.15, 2.42), (-1.15, 2.2)]; n = 8
+for i in range(n):
+    x0, x1 = -1.5 + 3 * i / n, -1.5 + 3 * (i + 1) / n
+    for (y0, z0), (y1, z1) in zip(pr, pr[1:]): bm.faces.new([bm.verts.new(p) for p in ((x0, y0, z0), (x0, y1, z1), (x1, y1, z1), (x1, y0, z0))]).material_index = i % 2
+for sg in (1, -1): bm.faces.new([bm.verts.new((sg * 1.5, y, z)) for y, z in ((0, 3.0), (-1.15, 2.42), (0, 2.42))][::sg])
+bm.to_mesh(me); o = bpy.data.objects.new('aw', me); s.collection.objects.link(o); sol = o.modifiers.new('t', 'SOLIDIFY'); sol.thickness = .02; select([o]); bpy.ops.object.modifier_apply(modifier='t'); add(o, PNT, 0); o.data.materials.append(WHT)
+for i, p in enumerate(o.data.polygons):
+    if int((p.center.x + 1.5) / 3 * n) % 2 and abs(p.center.x) < 1.49: p.material_index = 1
+tube([(-1.45, -.02, 2.3), (-1.45, -1.1, 2.42)], .015, GRY, 5); tube([(1.45, -.02, 2.3), (1.45, -1.1, 2.42)], .015, GRY, 5); D('awning', ao=.4)
+box((0, -.2, .3), (.82, .3, .56), WHT, .03); cyl((-.1, -.36, .3), .21, .02, FAN, 18, rot=(math.pi / 2, 0, 0)); [box((x, -.16, -.02), (.04, .34, .04), GRY, .004) for x in (-.3, .3)]; D('ac', ao=.4)
+for o in DONE: o.hide_render = False
+for o in DONE:
+    for x in DONE: x.hide_render = x is not o
+    vpbr([o], ao=o['ao'], samples=64, ground=o.name == 'canopy', smooth=1)
+for o in DONE: o.hide_render = False
+out = list(DONE); LIM = dict(balc_bars=40, balc_solid=40, balc_closed=70, canopy=44, awning=40, ac=24)
+# far versions are built, not reduced: a few clean boxes
+exported = []
+def far(n, parts):
+    global CUR
+    for c, z, m in parts: box(c, z, m, 0)
+    done(n + '_far', 'parts', ao=0)
+far('balc_bars', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP + .03, .55), (W, .03, .85), GRY)]); far('balc_solid', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP / 2, .48), (W, DP, 1.0), PNT)]); far('balc_closed', [((0, -DP / 2, .45), (W, DP, 1.1), PNT), ((0, -DP / 2, 1.72), (W - .04, DP - .03, 1.42), GLZ), ((0, -DP / 2, 2.5), (W, DP, .1), PVC)])
+new = [o for o in DONE if o not in out]
+for o in new:
+    for x in DONE: x.hide_render = x is not o
+    vpbr([o], ao=0, samples=8, smooth=1)
+export(out + new, '/w/build/models/parts.glb'); print({o.name: tris([o]) for o in out + new})
+for o in DONE: o.hide_render = False
+m = bpy.data.materials['vpbr']; nt = m.node_tree; b = nt.nodes['Principled BSDF']; vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Color'; nt.links.new(vc.outputs[0], b.inputs['Base Color'])
+for i, o in enumerate(out + new): o.location = ((i % 5) * 3.8, (i // 5) * 3.4, .2)
+studio((7.5, 1.5, 1.2), 24, 12, 16, 40, (2000, 900)); shoot('/w/build/parts.jpg')

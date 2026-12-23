@@ -22,7 +22,7 @@ export function wallMaterial(tex, q) {
 float layerAt( float fl, float b, float nb, float sd ) {
   float r = h11( b * 3.71 + sd * 17.3 ), c = floor( ( nb - .5 ) * .5 );
   if ( fl < .5 ) return b == floor( nb * h11( sd * 5.1 ) ) ? vG.w : r < .5 ? vG.x : r < .8 ? vG.y : vG.z;
-  if ( vU2.z > 1.5 ) { float k = h11( mod( b, 4. ) * 2.3 + floor( sd ) * 9.1 ); return k < .42 ? vU2.y : h11( b + fl * 7.7 + sd ) < .22 ? vU2.w : vU2.x; }
+  if ( vU2.z > 1.5 ) { float k = h11( mod( b, 4. ) * 2.3 + floor( sd ) * 9.1 ); return k < ( vU2.z - 2. ) * .01 ? vU2.y : h11( b + fl * 7.7 + sd ) < .22 ? vU2.w : vU2.x; }
   if ( vU2.z > .5 ) return fl < 1.5 && ( b == c || ( nb > 6.5 && ( b == 1. || b == nb - 2. ) ) ) ? vU2.w : fl > 1.5 ? vU2.y : vU2.x;
   return vU2.x; }`,
     map: `

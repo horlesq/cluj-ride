@@ -36,6 +36,30 @@ def terrain(roads, water, areas, homes):
     return np.round(h, 2), level, np.where(dry, h, hb), m
 
 
+LAY = json.loads((ROOT / 'raw/mly/layout.json').read_text()) if (ROOT / 'raw/mly/layout.json').exists() else {}
+
+
+STOPS = json.loads(gzip.open(ROOT / 'public/data/transit.bin').read())['stops'] if (ROOT / 'public/data/transit.bin').exists() else []
+
+
+def photo_things():
+    """Signs, lamps, poles, bins and benches recognised in street photos (tools/mly_features.py): several sightings of the same thing become one."""
+    f = ROOT / 'raw/mly/features.json'
+    if not f.exists(): return []
+    SG = {'information--pedestrians-crossing--g1': 'sign_cross', 'regulatory--no-stopping--g1': 'sign_nostop', 'regulatory--no-parking--g1': 'sign_nostop', 'regulatory--yield--g1': 'sign_yield', 'regulatory--stop--g1': 'sign_stop', 'regulatory--no-entry--g1': 'sign_noentry', 'information--parking--g1': 'sign_parking', 'information--parking--g5': 'sign_parking', 'object--traffic-sign--information-parking': 'sign_parking', 'regulatory--priority-road--g1': 'sign_prio', 'regulatory--one-way-straight--g1': 'sign_oneway', 'regulatory--keep-right--g1': 'sign_keep', 'regulatory--pass-on-either-side--g1': 'sign_keep', 'regulatory--go-straight--g1': 'sign_ahead', 'regulatory--maximum-speed-limit-30--g1': 'sign_30', 'regulatory--maximum-speed-limit-50--g1': 'sign_50', 'regulatory--no-left-turn--g1': 'sign_noleft', 'regulatory--no-right-turn--g1': 'sign_noright', 'regulatory--bicycles-only--g1': 'sign_bike', 'regulatory--roundabout--g1': 'sign_roundabout', 'warning--pedestrians-crossing--g1': 'sign_warn', 'warning--traffic-signals--g1': 'sign_warn', 'warning--bicycles-crossing--g4': 'sign_warn', 'warning--roundabout--g1': 'sign_warn', 'warning--road-bump--g1': 'sign_bump', 'information--general-directions--g1': 'sign_way', 'object--traffic-sign--direction-front': 'sign_way'}
+    OB = {'object--street-light': ('lamp', 11), 'object--support--utility-pole': ('pole', 11), 'object--trash-can': ('bin', 6), 'object--bench': ('bench', 4), 'object--junction-box': ('utilbox', 6), 'object--mailbox': ('mailbox', 15), 'object--bike-rack': ('bikerack', 6)}; kept = {}; out = []
+    for x, z, k, d, seen in sorted(json.loads(f.read_text()), key=lambda q: -(q[4] if isinstance(q[4], (int, float)) else 0)):
+        n, R_ = (SG[k], 9) if k in SG else OB.get(k, (None, 0))
+        if not n: continue
+        g = 'post' if n in ('lamp', 'pole') else n; L_ = kept.setdefault((g, int(x // 20), int(z // 20)), []); near = [q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in kept.get((g, int(x // 20) + i, int(z // 20) + j), [])]
+        if any(math.dist(q, (x, z)) < R_ for q in near): continue
+        L_.append((x, z)); out.append((r2(x), r2(z), n))
+    return out
+
+
+THINGS = photo_things()
+
+
 def world():
     els = json.loads((ROOT / 'raw' / 'osm.json').read_text())['elements']; big = PLAY.buffer(60); areas, B, roads, nodes, lots, fences, spots, plines = [], [], [], [], [], [], [], []
     for el in els:
@@ -115,6 +139,9 @@ def world():
         rec = dict(id=id_, y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=colours[str(id_)] if str(id_) in colours and lm.get('kind', 'core') == 'core' else sh['col'] if lm or tags.get('building:colour') else near_colour(sh['kind'], id_, p, sh['col']), rc=sh['rcol'])
         if tags.get('name'): rec['n'] = tags['name']
         if str(id_) in photo and not lm.get('flat') and not lm.get('front_model'): rec['ph'] = photo[str(id_)]
+        ly = LAY.get(str(id_))      # windows, balconies and storeys measured in street photos (tools/fac_apply.py)
+        if ly and 'w' in ly and not lm and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
+        if ly and ly.get('st'): rec['st'] = ly['st']
         if lm.get('model'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
         elif roof == 'hip':
             tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); rec['t'] = round(tan, 3)
@@ -233,7 +260,7 @@ def tile_(key):
 
 
 def things(key, roads, T):
-    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark', 'dock', 'waste', 'locker', 'charger', 'cismea', 'fountain', 'hydrant', 'pylon', 'ppole', 'sign', 'mirror', 'play', 'picnic', 'kiosk', 'ad', 'pitch', 'fuel', 'line')}; shops = []; at = {}
+    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark', 'dock', 'waste', 'locker', 'charger', 'cismea', 'fountain', 'hydrant', 'pylon', 'ppole', 'sign', 'mirror', 'play', 'picnic', 'kiosk', 'ad', 'pitch', 'fuel', 'line', 'gate', 'seen')}; shops = []; at = {}
     for r in roads:
         if r['t'] in CAR:
             for x, z in zip(r['p'][::2], r['p'][1::2]): at.setdefault((x, z), r)
@@ -247,7 +274,7 @@ def things(key, roads, T):
             w = way(x, z)
             if w: props['crossing' if hw == 'crossing' else 'signal'].append([*p, *w] + ([int(tags.get('crossing') == 'traffic_signals' or tags.get('crossing:signals') == 'yes')] if hw == 'crossing' else []))
         elif hw == 'street_lamp': props['lamp'].append(p)
-        elif hw == 'bus_stop' or tags.get('railway') == 'tram_stop': props['stop'].append([*p, tags.get('name', '')])
+        elif tags.get('barrier') in ('lift_gate', 'swing_gate', 'bollard', 'block'): props['gate'].append([*p, 0 if 'gate' in tags['barrier'] else 1])
         elif am == 'bench': props['bench'].append([*p, round(math.radians(num(tags['direction'])), 2) if num(tags.get('direction')) is not None else None])
         elif am == 'waste_basket': props['bin'].append(p)
         elif am == 'bicycle_parking': props['bikepark'].append(p)
@@ -273,6 +300,8 @@ def things(key, roads, T):
         if tags.get('name') and kind: shops.append([*p, tags['name'][:26], kind, {'yes': 1, 'no': 0}.get(tags.get('outdoor_seating'), 1 if tags.get('outdoor_seating') else 2)])
     for k, x, z, an, L, W, sp in G['spots']:
         if tile_of(x, z) == key: props[{'waste': 'waste'}.get(k, k)].append([r2(x), r2(z), 1] if k == 'waste' else [r2(x), r2(z), round(min(L, W), 1)] if k == 'fountain' else [r2(x), r2(z), round(an, 3), round(L, 1), round(W, 1), sp])
+    props['seen'] = [list(q) for q in THINGS if tile_of(q[0], q[1]) == key]
+    props['stop'] = [[r2(x), r2(z), n, ln] for x, z, n, ln, _ in STOPS if tile_of(x, z) == key]
     props['line'] = [v for l, v in G['pl'] if l.intersects(T)]
     return props, shops
 
