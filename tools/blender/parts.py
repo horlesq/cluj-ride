@@ -34,6 +34,8 @@ box((0, -.3, .1), (1.5, .6, .2), SLAB, .015); box((0, -.75, .04), (1.5, .32, .12
 TILE = mat('ptile', '#9a4630', .85); WOOD = mat('pwood', '#6a4a30', .8); shape_ = [((-.85, 0, 2.85), (.85, 0, 2.85), (.85, -.85, 2.5), (-.85, -.85, 2.5))]; sheet_ = None
 me = bpy.data.meshes.new('pr'); bm = bmesh.new(); v = [bm.verts.new(q) for q in shape_[0]]; bm.faces.new(v); bm.to_mesh(me); o = bpy.data.objects.new('pr', me); s.collection.objects.link(o); m_ = o.modifiers.new('t', 'SOLIDIFY'); m_.thickness = .07; select([o]); bpy.ops.object.modifier_apply(modifier='t'); add(o, TILE, 0); [box((x, -.42, 2.6), (.07, .84, .07), WOOD, .008, rot=(math.radians(-22), 0, 0)) for x in (-.75, .75)]; [box((x, -.03, 2.35), (.08, .06, .7), WOOD, .008) for x in (-.75, .75)]; D('porch', ao=.4)
 lathe([(.0, .09), (.12, .075), (.24, .035), (.33, -.03), (.32, -.035), (.23, .02), (.11, .06), (0, .075)], WHT, 16, (0, 0, 0)); [setattr(q, 'matrix_world', Matrix.Translation((0, -.42, .35)) @ Matrix.Rotation(math.radians(62), 4, 'X') @ q.matrix_world) for q in CUR]; tube([(0, 0, .12), (0, -.3, .2), (0, -.4, .3)], .016, GRY, 5); tube([(0, -.4, .2), (0, -.72, .42)], .01, GRY, 4); box((0, -.73, .44), (.06, .09, .06), GRY, .01); D('wall_dish', ao=.3)
+for i_ in range(2): box((-.25 + i_ * .5, 0, .024), (.49, .36, .048), [mat('bumpy', '#d9a520', .8), mat('bumpk', '#1c1c1d', .9)][i_], .02)
+D('bump', ao=0)
 cyl((0, 0, .006), .33, .014, mat('iron', '#33363a', .7, .5), 20); [box((0, -.2 + i * .1, .0145), (.42 - abs(i - 2) * .09, .035, .006), mat('iron2', '#4b4f54', .6, .5), 0) for i in range(5)]; D('manhole', ao=0)
 for o in DONE: o.hide_render = False
 for o in DONE:

@@ -38,7 +38,7 @@ export class Tiles {
   /** once per frame: which tiles are needed, take in at most `max` finished ones */
   update(x, z, max = 1) {
     const S = this.S, i = Math.floor(x / S), j = Math.floor(z / S), c = this.c; let moved = !c;
-    if (c && (i !== c[0] || j !== c[1])) { const m = Math.max(Math.abs(x - (c[0] + .5) * S), Math.abs(z - (c[1] + .5) * S)); moved = m > S / 2 + 45; } // not back and forth at a border
+    if (c && (i !== c[0] || j !== c[1])) { const m = Math.max(Math.abs(x - (c[0] + .5) * S), Math.abs(z - (c[1] + .5) * S)); moved = m > S / 2 + 45 || max > 1; } // not back and forth at a border
     if (moved || this.failed && performance.now() - this.failed > 4000) {
       if (moved) this.c = [i, j]; this.failed = 0; const [a, b] = this.c, R = this.R, want = []; for (let u = a - R; u <= a + R; u++) for (let v = b - R; v <= b + R; v++) if (this.inside(u, v)) want.push([u, v]); const keep = new Set(want.map((t) => t.join('_')));
       for (const [k, t] of this.live) if (!keep.has(k)) this.remove(k, t); for (const k of this.wait.keys()) if (!keep.has(k)) this.wait.delete(k); this.done = this.done.filter((d) => keep.has(d.id));

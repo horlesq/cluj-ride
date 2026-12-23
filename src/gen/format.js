@@ -8,7 +8,7 @@ export function unpack(buf) {
 }
 /** city.bin -> roads with points in metres, nodes [x, z, y], edges [from, to, road, first, last, closed to bikes] */
 export function decodeCity(c) {
-  c.roads = c.roads.map(([q, w, t, n, cyc, s, o, l, b, ly, tw]) => { const p = new Float32Array(q.length); let x = 0, z = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; z += q[i + 1]; p[i] = x / 10; p[i + 1] = z / 10; } const r = { p, w, t, n: c.names[n], c: cyc, s, o, l, ly, tw }; if (b) r.b = b; return r; });
+  c.roads = c.roads.map(([q, w, t, n, cyc, s, o, l, b, ly, tw, sp, bl, tf, tb]) => { const p = new Float32Array(q.length); let x = 0, z = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; z += q[i + 1]; p[i] = x / 10; p[i + 1] = z / 10; } const r = { p, w, t, n: c.names[n], c: cyc, s, o, l, ly, tw, sp, bl, tf, tb }; if (b) r.b = b; return r; });
   const N = c.nodes, E = c.edges; c.nodes = []; for (let i = 0; i < N.length; i += 3) c.nodes.push([N[i] / 10, N[i + 1] / 10, N[i + 2] / 10]); c.edges = []; for (let i = 0; i < E.length; i += 6) c.edges.push(E.slice(i, i + 6)); return c;
 }
 

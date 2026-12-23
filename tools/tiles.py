@@ -60,6 +60,14 @@ def photo_things():
 THINGS = photo_things()
 
 
+def road_extras(t, r):
+    """Speed limit, bus lanes (right-hand lane forward 1, backward 2) and the arrows of the turning lanes."""
+    ms = t.get('maxspeed', ''); o = {'sp': int(ms) if ms.isdigit() else 50 if ms == 'RO:urban' else 0}; g = t.get; bus = 0; des = lambda k: g(k, '').split('|')[-1] == 'designated' or 'designated' in g(k, '').split('|')[-2:]
+    if g('cycleway:right') == 'share_busway' or g('cycleway:both') == 'share_busway' or g('cycleway') == 'share_busway' or g('busway') == 'lane' or g('busway:right') == 'lane' or des('bus:lanes:forward') or des('bus:lanes') or des('lanes:bus') : bus |= 1
+    if not r['o'] and (g('cycleway:left') == 'share_busway' or g('cycleway:both') == 'share_busway' or g('busway') == 'lane' or des('bus:lanes:backward')): bus |= 2
+    o['bl'] = bus if r['l'] >= (2 if r['o'] else 3) else 0; o['tf'] = g('turn:lanes:forward') or (g('turn:lanes') if r['o'] else '') or ''; o['tb'] = g('turn:lanes:backward', ''); return o
+
+
 def world():
     els = json.loads((ROOT / 'raw' / 'osm.json').read_text())['elements']; big = PLAY.buffer(60); areas, B, roads, nodes, lots, fences, spots, plines = [], [], [], [], [], [], [], []
     for el in els:
@@ -94,6 +102,7 @@ def world():
         info = road_info(tags); pts = way_coords(el)
         if not info or not big.intersects(LineString(pts)): continue
         r = {'p': flat(pts), 'w': info['w'], 't': info['t'], 'n': tags.get('name', ''), 'c': info['cyc'], 's': info['s'], 'o': int(info['ow']), 'l': info['lanes'], '_id': el['id'], '_nodes': el['nodes']}
+        r.update(road_extras(tags, r))
         if tags.get('trolley_wire') == 'yes': r['tw'] = 1
         if tags.get('bridge', 'no') != 'no': r['b'] = 1
         if num(tags.get('layer')) and not r.get('b'): r['ly'] = int(float(tags['layer'].split(';')[0]))
@@ -257,11 +266,11 @@ def tile_(key):
     props, shops = things(key, roads, T); parked = parking(key, roads, T, road_p, bun, props)
     meta = dict(key=[i, j], O=[float(v) for v in O], buildings=out, roads=[{k: v for k, v in r.items() if k[0] != '_'} for r in roads], areas=[{'k': k, 'o': flat(ring_list(p.simplify(.5))[0]), 'h': [flat(x) for x in ring_list(p.simplify(.5))[1]]} for k, p in areas if p.simplify(.5).geom_type == 'Polygon'], fences=fen, banks=banks, props=props, shops=shops, parked=parked, landmarks=land)
     chunks += [dict(kind='grid', h=np.round((Hm - O[1]) * 100).astype('<i2').ravel(), covered=np.packbits(covered.ravel()), surf=sf, shade=shade.ravel(), sky=sky.ravel(), paint=paint.astype(np.uint8).ravel()), dict(kind='roofs', v=np.array(verts, '<i2'), f=np.array(faces, '<u2')), dict(kind='trees', t=np.round(np.array(trees or np.zeros((0, 5))) * [1, 1, 1, 1, 1] - [O[0], O[2], 0, 0, 0] if trees else np.zeros((0, 5)), 2).astype('<f4').ravel())]
-    C.pack(HALF / f'{i}_{j}.bin', chunks, meta); return key, land, shops, props['signal'], far_mesh(far, O), len(out), len(trees), len(parked)
+    C.pack(HALF / f'{i}_{j}.bin', chunks, meta); return key, land, shops, props['signal'], far_mesh(far, O), len(out), len(trees), len(parked), props['bump']
 
 
 def things(key, roads, T):
-    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark', 'dock', 'waste', 'locker', 'charger', 'cismea', 'fountain', 'hydrant', 'pylon', 'ppole', 'sign', 'mirror', 'play', 'picnic', 'kiosk', 'ad', 'pitch', 'fuel', 'line', 'gate', 'seen')}; shops = []; at = {}
+    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark', 'dock', 'waste', 'locker', 'charger', 'cismea', 'fountain', 'hydrant', 'pylon', 'ppole', 'sign', 'mirror', 'play', 'picnic', 'kiosk', 'ad', 'pitch', 'fuel', 'line', 'gate', 'seen', 'bump')}; shops = []; at = {}
     for r in roads:
         if r['t'] in CAR:
             for x, z in zip(r['p'][::2], r['p'][1::2]): at.setdefault((x, z), r)
@@ -273,8 +282,11 @@ def things(key, roads, T):
         hw, am = tags.get('highway'), tags.get('amenity'); p = [r2(x), r2(z)]
         if hw in ('crossing', 'traffic_signals'):
             w = way(x, z)
-            if w: props['crossing' if hw == 'crossing' else 'signal'].append([*p, *w] + ([int(tags.get('crossing') == 'traffic_signals' or tags.get('crossing:signals') == 'yes')] if hw == 'crossing' else []))
+            if w: props['crossing' if hw == 'crossing' else 'signal'].append([*p, *w] + ([int(tags.get('crossing') == 'traffic_signals' or tags.get('crossing:signals') == 'yes'), int('bicolour' in tags.get('crossing:markings', ''))] if hw == 'crossing' else []))
         elif hw == 'street_lamp': props['lamp'].append(p)
+        elif tags.get('traffic_calming') in ('bump', 'hump', 'table'):
+            w = way(x, z)
+            if w: props['bump'].append([*p, *w])
         elif tags.get('barrier') in ('lift_gate', 'swing_gate', 'bollard', 'block'): props['gate'].append([*p, 0 if 'gate' in tags['barrier'] else 1])
         elif am == 'bench': props['bench'].append([*p, round(math.radians(num(tags['direction'])), 2) if num(tags.get('direction')) is not None else None])
         elif am == 'waste_basket': props['bin'].append(p)

@@ -3,6 +3,9 @@ import { CAR } from './format.js';
 import { Q } from './buildings.js';
 
 // Things painted or laid on the streets. Runs once, in tools/cook.mjs; the result is stored in the tiles.
+// paint strokes in metres: [across (right is plus), along]
+const LETTER = { B: [[[-.28, -1.1], [-.28, 1.1], [.12, 1.1], [.27, .8], [.27, .35], [.1, .05], [-.28, .05]], [[.1, .05], [.29, -.25], [.29, -.8], [.12, -1.1], [-.28, -1.1]]], U: [[[-.28, 1.1], [-.28, -.75], [-.12, -1.1], [.12, -1.1], [.28, -.75], [.28, 1.1]]], S: [[[.28, .8], [.12, 1.1], [-.14, 1.1], [-.28, .75], [-.24, .35], [.22, -.3], [.28, -.75], [.12, -1.1], [-.14, -1.1], [-.28, -.8]]] };
+const ARROW = { through: [[[[0, -2], [0, 1.1]]], [[-.32, 1.1], [.32, 1.1], [0, 2.1]]], right: [[[[0, -2], [0, .3], [.12, .75], [.42, .95]]], [[.4, .55], [.4, 1.4], [.95, .97]]], left: [[[[0, -2], [0, .3], [-.12, .75], [-.42, .95]]], [[-.4, .55], [-.4, 1.4], [-.95, .97]]] }; ARROW.slight_left = ARROW.left; ARROW.slight_right = ARROW.right;
 const MAJOR = new Set(['primary', 'secondary', 'tertiary', 'trunk', 'motorway']);
 class Rib {
   constructor(O) { this.O = O; this.p = []; this.c = []; this.i = []; this.n = 0; }
@@ -30,15 +33,19 @@ export function markings(city, t, G, inT) {
   const deg = city.deg, car = (e) => CAR.has(city.roads[e[2]].t);
   for (const e of t.edges) {
     const r = city.roads[e[2]]; if (!car(e) || r.ly < 0) continue;
-    let pts = resample(r.p.slice(e[3] * 2, e[4] * 2 + 2), 2); const len = (pts.length - 1) * 2, cut = (n) => deg.get(n) > 2 ? r.w * .5 + 3.5 : 0; const a = cut(e[0]), b = cut(e[1]); let d = 0; const D = pts.map((p, i) => { if (i) d += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return d; }); pts = pts.filter((_, i) => D[i] >= a && D[i] <= d - b);
+    let pts = resample(r.p.slice(e[3] * 2, e[4] * 2 + 2), 2); const len = (pts.length - 1) * 2, cut = (n) => deg.get(n) > 2 ? r.w * .5 + 3.5 : 0; const a = cut(e[0]), b = cut(e[1]); let d = 0; const D = pts.map((p, i) => { if (i) d += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); return d; }); const pts0 = pts; pts = pts.filter((_, i) => D[i] >= a && D[i] <= d - b);
     if (pts.length < 3) continue; const dash = (off, on, gap) => { for (let i = 0; i + on < pts.length; i += on + gap) R.strip(pts.slice(i, i + on + 1), .12, off, y, W); };
     if (r.c & 1) { R.strip(pts, 1.4, r.w / 2 - .85, y, RED); R.strip(pts, .1, r.w / 2 - 1.6, y, W); } if (r.c & 2) { R.strip(pts, 1.4, -(r.w / 2 - .85), y, RED); R.strip(pts, .1, -(r.w / 2 - 1.6), y, W); }
     const lanes = r.l || (MAJOR.has(r.t) ? 2 : 0); if (!MAJOR.has(r.t) && !(r.t === 'residential' && r.w > 7.5)) continue;
     if (!r.o) { if (lanes >= 4) { R.strip(pts, .12, -.13, y, W); R.strip(pts, .12, .13, y, W); } else dash(0, 1, 2); }
-    for (let k = 1; k < lanes; k++) { const off = -r.w / 2 + r.w * k / lanes; if (Math.abs(off) > .4 || r.o) dash(off, 1, 2); }
+    const lw = r.w / Math.max(1, lanes); for (let k = 1; k < lanes; k++) { const off = -r.w / 2 + r.w * k / lanes, bus = r.bl & 1 && k === lanes - 1 || r.bl & 2 && k === 1; if (bus) R.strip(pts, .22, off, y, W); else if (Math.abs(off) > .4 || r.o) dash(off, 1, 2); }
+    // on the lane itself: BUS, and the arrows before a junction. at(d, off, back) = a frame on the lane d metres from its start (or end), looking along the traffic
+    const at = (d, off, back) => { const L = D[D.length - 1], q = back ? d : L - d; let k = 1; while (k < pts0.length - 1 && D[k] < q) k++; const u = pts0[k - 1], v = pts0[k], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1, t = Math.min(1, Math.max(0, (q - D[k - 1]) / (D[k] - D[k - 1] || 1))), s = back ? -1 : 1, dx = (v[0] - u[0]) / l, dz = (v[1] - u[1]) / l, x = u[0] + (v[0] - u[0]) * t - dz * off, z = u[1] + (v[1] - u[1]) * t + dx * off; return (a, b) => [x + (dx * b - dz * a) * s, z + (dz * b + dx * a) * s]; }, draw = (f, S, w) => { for (const l of S) R.strip(l.map((p) => f(...p)), w, 0, y, W); };
+    if (r.bl) for (const [bit, back] of [[1, false], [2, true]]) if (r.bl & bit) { const off = (back ? -1 : 1) * (r.w / 2 - lw / 2); for (let d = 16; d < D[D.length - 1] - 8; d += 42) { const f = at(d, off, back); [['B', -.85], ['U', 0], ['S', .85]].forEach(([c, u]) => draw((a, b) => f(a + u, b), LETTER[c], .15)); } }
+    for (const [turn, back, end] of [[r.tf, false, e[4] === r.p.length / 2 - 1], [r.tb, true, e[3] === 0]]) { if (!turn || !end || D[D.length - 1] < 14) continue; const T = turn.split('|'), n = T.length; T.forEach((q, i) => { const o = r.o ? -r.w / 2 + lw * (i + .5) : lw * (i + .5), off = back ? -o : o; if (Math.abs(off) > r.w / 2) return; for (const d of [cut(back ? e[0] : e[1]) + 5, cut(back ? e[0] : e[1]) + 26]) if (d < D[D.length - 1] - 6) { const f = at(d, off, back); for (const k of q.split(';')) { const S = ARROW[k]; if (!S) continue; draw(f, S[0], .15); const [p1, p2, p3] = S[1].map((p) => f(...p)); R.quad([p1[0], y(...p1), p1[1]], [p2[0], y(...p2), p2[1]], [p3[0], y(...p3), p3[1]], [p3[0], y(...p3), p3[1]], W); } } }); }
     // stop line in front of traffic lights
   }
-  for (const [x, z, a, w] of t.props.crossing) { const ax = Math.cos(a), az = Math.sin(a); for (let o = -w / 2 + .45; o <= w / 2 - .4; o += 1) { const cx = x - az * o, cz = z + ax * o; R.strip([[cx - ax * 1.6, cz - az * 1.6], [cx, cz], [cx + ax * 1.6, cz + az * 1.6]], .5, 0, y, W); } }
+  for (const [x, z, a, w, , red] of t.props.crossing) { const ax = Math.cos(a), az = Math.sin(a); if (red) for (let o = -w / 2 + .95; o <= w / 2 - .6; o += 1) { const cx = x - az * o, cz = z + ax * o; R.strip([[cx - ax * 1.6, cz - az * 1.6], [cx, cz], [cx + ax * 1.6, cz + az * 1.6]], .48, 0, y, [.42, .035, .03]); } for (let o = -w / 2 + .45; o <= w / 2 - .4; o += 1) { const cx = x - az * o, cz = z + ax * o; R.strip([[cx - ax * 1.6, cz - az * 1.6], [cx, cz], [cx + ax * 1.6, cz + az * 1.6]], .5, 0, y, W); } }
   for (const r of t.roads) if (r.t === 'tram' || r.t === 'rail') { const p = resample(r.p, 3), part = []; const flush = () => { if (part.length > 1) for (const o of [-.72, .72]) rails.strip(part, .08, o, (x, z) => G.at(x, z) + .05, [.5, .48, .45]); part.length = 0; }; for (const q of p) { part.push(q); if (!inT(...q)) flush(), part.push(q); } flush(); }
   courts(t, G, R, y);
   return { paint: R.geo(), rails: rails.geo() };
