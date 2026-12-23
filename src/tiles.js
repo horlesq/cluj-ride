@@ -27,7 +27,8 @@ export class Tiles {
   constructor(city, scene, renderer, q, mats, use) {
     Object.assign(this, { city, scene, q, mats, use }); this.S = city.tile; this.R = q.tiles; this.n = 2 * q.tiles + 1; this.live = new Map(); this.wait = new Map(); this.done = []; this.c = null; [this.i0, this.j0, this.i1, this.j1] = city.tiles;
     this.light = new Ring(renderer, this.n, q.lightPx, THREE.HalfFloatType, U.uLight); this.paint = new Ring(renderer, this.n, q.paintPx, THREE.UnsignedByteType, U.uSplat); U.uLB.value.set(0, 0, 1 / (this.n * this.S), 1 / (this.n * this.S));
-    this.workers = Array.from({ length: q.workers }, () => { const w = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => this.got(data); w.onerror = (e) => console.error('tile worker', e.message); return w; }); this.turn = 0;
+    this.workers = []; this.turn = 0; this.idle = 0; // on phones a worker is closed when it has nothing to do: that gives its memory back
+    this.worker = (k) => (this.workers[k] ??= (() => { const w = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => this.got(data); w.onerror = (e) => console.error('tile worker', e.message); return w; })());
   }
   inside(i, j) { return i >= this.i0 && i < this.i1 && j >= this.j0 && j < this.j1; }
   got(d) { const w = this.wait.get(d.id); if (!w) return; if (d.error) { console.error('tile', d.id, d.error); this.wait.delete(d.id); this.failed = performance.now(); return; } this.done.push(d); }
@@ -41,8 +42,9 @@ export class Tiles {
     if (moved || this.failed && performance.now() - this.failed > 4000) {
       if (moved) this.c = [i, j]; this.failed = 0; const [a, b] = this.c, R = this.R, want = []; for (let u = a - R; u <= a + R; u++) for (let v = b - R; v <= b + R; v++) if (this.inside(u, v)) want.push([u, v]); const keep = new Set(want.map((t) => t.join('_')));
       for (const [k, t] of this.live) if (!keep.has(k)) this.remove(k, t); for (const k of this.wait.keys()) if (!keep.has(k)) this.wait.delete(k); this.done = this.done.filter((d) => keep.has(d.id));
-      want.sort((p, q) => Math.hypot((p[0] + .5) * S - x, (p[1] + .5) * S - z) - Math.hypot((q[0] + .5) * S - x, (q[1] + .5) * S - z)); for (const [u, v] of want) { const id = `${u}_${v}`; if (this.live.has(id) || this.wait.has(id)) continue; this.wait.set(id, 1); this.workers[this.turn++ % this.workers.length].postMessage({ id, url: new URL(ver(`data/t/${id}.bin`), document.baseURI).href, size: S, base: this.city.base, ln: this.q.lightPx, sp: this.q.paintPx, photo: this.q.photo, lite: !!this.q.lite }); }
+      want.sort((p, q) => Math.hypot((p[0] + .5) * S - x, (p[1] + .5) * S - z) - Math.hypot((q[0] + .5) * S - x, (q[1] + .5) * S - z)); for (const [u, v] of want) { const id = `${u}_${v}`; if (this.live.has(id) || this.wait.has(id)) continue; this.wait.set(id, 1); this.worker(this.turn++ % this.q.workers).postMessage({ id, url: new URL(ver(`data/t/${id}.bin`), document.baseURI).href, size: S, base: this.city.base, ln: this.q.lightPx, sp: this.q.paintPx, photo: this.q.photo, lite: !!this.q.lite }); }
     }
+    if (this.wait.size) this.idle = 0; else if (this.q.lite && this.workers.length && ++this.idle > 90) { for (const w of this.workers) w?.terminate(); this.workers = []; }
     for (let k = 0; k < max && this.done.length; k++) { const d = this.done.shift(); if (this.wait.delete(d.id)) this.add(d); }
   }
   add(d) {

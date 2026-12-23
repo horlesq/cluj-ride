@@ -96,7 +96,16 @@ def wall(a):
     for v in V[:4]:
         im = cv2.imread(str(D / 'rect' / f"{k}_{v['r']['i']}.jpg")); im = cv2.resize(im, (nx, ny), interpolation=cv2.INTER_AREA).reshape(-1, 3)[:, ::-1].astype(float); bm = (v['bal'].ravel() > .8) & (v['ok'].ravel() > .8); fm = (v['ok'].ravel() > .95) & (v['win'].ravel() < .05) & (v['bal'].ravel() < .05) & (v['shop'].ravel() < .05); fm.reshape(ny, nx)[:int(OVER * R) + 6] = 0; fm.reshape(ny, nx)[yi(3):] = 0
         if bm.sum() > 60 and fm.sum() > 200: cols.append((np.median(im[bm], 0) / np.maximum(np.median(im[fm], 0), 25)).tolist())
-    return k, dict(sc=round(sc, 3), p=round(p, 2), o=round(o, 2), n=n, used=used, v=round(float(seen.mean()), 2), c=[[round(a, 2), round(b_, 2), t] for a, b_, t in C], g=[[round(a, 2), round(b_, 2), t] for a, b_, t in g], gv=round(float(gm.mean()), 2), shop=round(shopshare, 2), col=cols, seen=[int(seen[int(z * nx / 40)]) for z in range(40)])
+    # coloured bands at the floor lines, against the wall beside the windows
+    bands = []
+    for v in V[:5]:
+        im = cv2.imread(str(D / 'rect' / f"{k}_{v['r']['i']}.jpg")); im = cv2.resize(im, (nx, ny), interpolation=cv2.INTER_AREA)[:, :, ::-1].astype(float); ok_ = (v['ok'] > .95) & (v['win'] < .05) & (v['bal'] < .05) & (v['shop'] < .05) & (v['door'] < .05); rr = []
+        for c in up:
+            b0 = c - .55 * p; z1, z2 = slice(yi(b0 + .12), yi(b0 - .22) + 1), slice(yi(c + .45), yi(c - .45) + 1); m1, m2 = ok_[z1], ok_[z2]
+            if m1.sum() < .25 * m1.size or m2.sum() < .15 * m2.size or m1.sum() < 30: continue
+            rr.append(np.median(im[z1][m1], 0) / np.maximum(np.median(im[z2][m2], 0), 25))
+        if len(rr) >= 2: q_ = np.median(rr, 0); bands.append([*q_.round(3).tolist(), float(np.std(rr, 0).max().round(3)), len(rr)])
+    return k, dict(sc=round(sc, 3), p=round(p, 2), o=round(o, 2), n=n, used=used, v=round(float(seen.mean()), 2), c=[[round(a, 2), round(b_, 2), t] for a, b_, t in C], g=[[round(a, 2), round(b_, 2), t] for a, b_, t in g], gv=round(float(gm.mean()), 2), shop=round(shopshare, 2), col=cols, bands=bands, seen=[int(seen[int(z * nx / 40)]) for z in range(40)])
 
 
 if __name__ == '__main__':

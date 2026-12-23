@@ -51,7 +51,7 @@ function fences(runs, G, O, lite) {
 onmessage = async ({ data: { id, url, size: S, base, ln, sp, photo, lite } }) => {
   try {
     const t = unpack(await get(url)), O = t.O, all = (k) => t.chunks.filter((c) => c.kind === k), one = (k) => all(k)[0], g = one('grid'), G = new TileGround(O, S, g.h, g.surf); t.roofs = one('roofs');
-    const B = buildBuildings(t, { photo, lite }), geos = [terrain(g, G, O, S), ...all('street').map((c) => street(c, G, O)), ...B.geos, ...fences(t.fences, G, O, lite)].filter(Boolean);
+    const B = buildBuildings(t, { photo, lite, ground: G }), geos = [terrain(g, G, O, S), ...all('street').map((c) => street(c, G, O)), ...B.geos, ...fences(t.fences, G, O, lite)].filter(Boolean);
     for (const c of all('water')) { const p = quad4(c.p); geos.push({ mat: 'water', a: { position: [p, 4], normal: [up(p.length / 4), 4, 1] } }); } for (const k of ['paint', 'rails']) for (const c of all(k)) geos.push({ mat: k, order: 3, a: { position: [quad4(c.p), 4], normal: [up(c.p.length / 3), 4, 1], color: [col4(c.c), 4, 1] }, i: c.i.slice() });
     for (const c of all('bridge')) geos.push(bridge(c)); for (const c of all('wires')) geos.push({ mat: 'wires', lines: 1, a: { position: [quad4(c.p), 4] } });
     for (const q of geos) { const p = q.a.position[0]; let a = 1e9, b = 1e9, c = 1e9, d = -1e9, e = -1e9, f = -1e9; for (let i = 0; i < p.length; i += 4) { a = Math.min(a, p[i]); d = Math.max(d, p[i]); b = Math.min(b, p[i + 1]); e = Math.max(e, p[i + 1]); c = Math.min(c, p[i + 2]); f = Math.max(f, p[i + 2]); } q.ball = [(a + d) / 2, (b + e) / 2, (c + f) / 2, Math.hypot(d - a, e - b, f - c) / 2 + 1]; if (q.i && q.i.BYTES_PER_ELEMENT === 4 && p.length / 4 < 65536) q.i = Uint16Array.from(q.i); }

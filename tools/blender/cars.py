@@ -144,11 +144,12 @@ def van():
     o = loft(st, crease_roof=.6); c = Cut(o); zb, zt = belt + .06, 1.98
     c.region('side', [(f + 1.0, zb), (f + 2.02, zb), (f + 2.02, zt), (f + 1.42, zt)], GLASS); c.region('front', [(-w * .86, 1.24), (w * .86, 1.24), (w * .76, H - .26), (-w * .76, H - .26)], GLASS, nmin=.2, lim=lambda p: p.y < f + 1.6)
     for y in (f + .95, f + 2.1, .75): c.line('side', (y, .36), (y, zb - .02 if y < -.8 else H - .25), .009)
-    c.line('side', (f + 2.1, 1.12), (b - .2, 1.12), .012); c.line('side', (f + .95, .36), (.75, .36), .009); c.line('back', (0, .5), (0, H - .2), .01, nmin=.5); c.line('back', (-.8, .5), (.8, .5), .01, nmin=.5)
+    c.line('side', (f + 2.1, 1.12), (b - .2, 1.12), .012); c.line('side', (f + .95, .36), (.75, .36), .009); SEAMS = [((0, b + .004, 1.22), (.014, .012, 1.42)), ((0, b + .004, .5), (1.5, .012, .014))]
     for sg in (1, -1):
         X = lambda p: [(sg * x, z) for x, z in p]; c.region('front', X([(w * .55, .72), (w * .87, .76), (w * .88, .98), (w * .62, .9)]), HEAD, .008, nmin=.12, lim=lambda p: p.y < f + .5); c.region('back', X([(w * .8, .7), (w * .92, .7), (w * .92, 1.35), (w * .8, 1.35)]), TAIL, .006, nmin=.4); c.region('back', X([(.1, 1.45), (.72, 1.45), (.7, 1.95), (.1, 1.95)]), GLASS, nmin=.4)
     c.region('front', [(-w * .5, .66), (w * .5, .66), (w * .52, .8), (-w * .52, .8)], BLACK, .009, -.012, nmin=.15, lim=lambda p: p.y < f + .4); c.region('front', [(-w * .84, .3), (w * .84, .3), (w * .84, .54), (-w * .84, .54)], BLACK, .006, .006, nmin=.15, lim=lambda p: p.y < f + .5); c.region('back', [(-w * .88, .3), (w * .88, .3), (w * .88, .45), (-w * .88, .45)], BLACK, .006, .03, nmin=.3); c.region('side', [(f + 1.3, .42), (b - .1, .42), (b - .1, .54), (f + 1.3, .54)], BLACK, seam=None)
-    PARTS.append(c.arches((f + .88, b - 1.05), .39, .345)); [wheel(sg * (w - .13), y, .345, .22, 6, True) for y in (f + .88, b - 1.05) for sg in (1, -1)]; box((0, 0, .27), (1.6, 4.4, .06), WELL, 0); mirror(f + 1.15, 1.42, w * .95); plate(f - .006, .5, False); plate(b + .006, .62, True); OUT.append(finish('van'))
+    XTRA = SEAMS
+    PARTS.append(c.arches((f + .88, b - 1.05), .39, .345)); [wheel(sg * (w - .13), y, .345, .22, 6, True) for y in (f + .88, b - 1.05) for sg in (1, -1)]; box((0, 0, .27), (1.6, 4.4, .06), WELL, 0); [box(q, z, SEAM, 0) for q, z in XTRA]; mirror(f + 1.15, 1.42, w * .95); plate(f - .006, .5, False); plate(b + .006, .62, True); OUT.append(finish('van'))
 van()
 # ---- city bus (12 m), three doors on the right (-X), destination display without a brand
 def bus():

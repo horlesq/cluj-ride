@@ -47,7 +47,7 @@ def photo_things():
     f = ROOT / 'raw/mly/features.json'
     if not f.exists(): return []
     SG = {'information--pedestrians-crossing--g1': 'sign_cross', 'regulatory--no-stopping--g1': 'sign_nostop', 'regulatory--no-parking--g1': 'sign_nostop', 'regulatory--yield--g1': 'sign_yield', 'regulatory--stop--g1': 'sign_stop', 'regulatory--no-entry--g1': 'sign_noentry', 'information--parking--g1': 'sign_parking', 'information--parking--g5': 'sign_parking', 'object--traffic-sign--information-parking': 'sign_parking', 'regulatory--priority-road--g1': 'sign_prio', 'regulatory--one-way-straight--g1': 'sign_oneway', 'regulatory--keep-right--g1': 'sign_keep', 'regulatory--pass-on-either-side--g1': 'sign_keep', 'regulatory--go-straight--g1': 'sign_ahead', 'regulatory--maximum-speed-limit-30--g1': 'sign_30', 'regulatory--maximum-speed-limit-50--g1': 'sign_50', 'regulatory--no-left-turn--g1': 'sign_noleft', 'regulatory--no-right-turn--g1': 'sign_noright', 'regulatory--bicycles-only--g1': 'sign_bike', 'regulatory--roundabout--g1': 'sign_roundabout', 'warning--pedestrians-crossing--g1': 'sign_warn', 'warning--traffic-signals--g1': 'sign_warn', 'warning--bicycles-crossing--g4': 'sign_warn', 'warning--roundabout--g1': 'sign_warn', 'warning--road-bump--g1': 'sign_bump', 'information--general-directions--g1': 'sign_way', 'object--traffic-sign--direction-front': 'sign_way'}
-    OB = {'object--street-light': ('lamp', 11), 'object--support--utility-pole': ('pole', 11), 'object--trash-can': ('bin', 6), 'object--bench': ('bench', 4), 'object--junction-box': ('utilbox', 6), 'object--mailbox': ('mailbox', 15), 'object--bike-rack': ('bikerack', 6)}; kept = {}; out = []
+    OB = {'object--street-light': ('lamp', 11), 'object--support--utility-pole': ('pole', 11), 'object--trash-can': ('bin', 6), 'object--bench': ('bench', 4), 'object--junction-box': ('utilbox', 6), 'object--mailbox': ('mailbox', 15), 'object--bike-rack': ('bikerack', 6), 'object--manhole': ('manhole', 3), 'object--catch-basin': ('manhole', 3)}; kept = {}; out = []
     for x, z, k, d, seen in sorted(json.loads(f.read_text()), key=lambda q: -(q[4] if isinstance(q[4], (int, float)) else 0)):
         n, R_ = (SG[k], 9) if k in SG else OB.get(k, (None, 0))
         if not n: continue
@@ -142,6 +142,7 @@ def world():
         ly = LAY.get(str(id_))      # windows, balconies and storeys measured in street photos (tools/fac_apply.py)
         if ly and 'w' in ly and not lm and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
         if ly and ly.get('st'): rec['st'] = ly['st']
+        if ly and ly.get('bd') and 'mw' in rec: rec['bd'] = ly['bd']
         if lm.get('model'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
         elif roof == 'hip':
             tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); rec['t'] = round(tan, 3)

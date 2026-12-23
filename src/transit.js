@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAT } from './models.js';
+import { MAT, share } from './models.js';
 import { city as lit } from './shading.js';
 
 // The real CTP network (tools/transit.py): every line runs its real way in both directions. All vehicles exist all the time as plain numbers
@@ -18,7 +18,7 @@ export class Transit {
     }); T.lines = null;
     this.v = []; this.lines.forEach((l, i) => { const gap = RARE.test(l.n) ? 5200 : l.k === 2 ? 3600 : 2900, n = Math.max(1, Math.round(l.L / gap)); for (let k = 0; k < n; k++) this.v.push({ l, s: ((k + ((i * .618) % 1)) / n) * l.L, real: null }); });
     this.real = []; this.mesh = {}; const cap = { bus: this.max, abus_a: this.max, abus_b: this.max, poles: this.max, tram_a: 6, tram_b: 3 };
-    for (const k in cap) for (const f of ['', '_far']) { if (!geo[k + f]) continue; const g = geo[k + f].clone(); g.setAttribute('paint', new THREE.InstancedBufferAttribute(new Float32Array(cap[k] * 3), 3)); const m = new THREE.InstancedMesh(g, MAT.inst, cap[k]); m.castShadow = !f; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); this.mesh[k + f] = m; }
+    for (const k in cap) for (const f of ['', '_far']) { if (!geo[k + f]) continue; const g = share(geo[k + f]); g.setAttribute('paint', new THREE.InstancedBufferAttribute(new Float32Array(cap[k] * 3), 3)); const m = new THREE.InstancedMesh(g, MAT.inst, cap[k]); m.castShadow = !f; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); this.mesh[k + f] = m; }
     // displays: one picture with a row per vehicle
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32 * this.max; this.cx = cv.getContext('2d'); this.tex = new THREE.CanvasTexture(cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4; const mat = lit(new THREE.MeshStandardMaterial({ color: 0, emissiveMap: this.tex, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: .5 }), { key: 'led' });
     this.led = Array.from({ length: this.max }, (_, i) => { const g = new THREE.BufferGeometry(), P = [], U = [], N = [], v0 = 1 - (i + 1) / this.max, v1 = 1 - i / this.max; const quad = (a, b, c, d, n) => { P.push(...a, ...b, ...c, ...a, ...c, ...d); U.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1); for (let q = 0; q < 6; q++) N.push(...n); }; quad([-.95, -.12, 0], [.95, -.12, 0], [.95, .12, 0], [-.95, .12, 0], [0, 0, 1]); quad([-1.29, -.62, -2.6], [-1.29, -.62, -1], [-1.29, -.42, -1], [-1.29, -.42, -2.6], [-1, 0, 0]); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const m = new THREE.Mesh(g, mat); m.visible = false; scene.add(m); return m; });
