@@ -1,3 +1,4 @@
+import { courts } from './details.js';
 import { CAR } from './format.js';
 import { Q } from './buildings.js';
 
@@ -39,6 +40,7 @@ export function markings(city, t, G, inT) {
   }
   for (const [x, z, a, w] of t.props.crossing) { const ax = Math.cos(a), az = Math.sin(a); for (let o = -w / 2 + .45; o <= w / 2 - .4; o += 1) { const cx = x - az * o, cz = z + ax * o; R.strip([[cx - ax * 1.6, cz - az * 1.6], [cx, cz], [cx + ax * 1.6, cz + az * 1.6]], .5, 0, y, W); } }
   for (const r of t.roads) if (r.t === 'tram' || r.t === 'rail') { const p = resample(r.p, 3), part = []; const flush = () => { if (part.length > 1) for (const o of [-.72, .72]) rails.strip(part, .08, o, (x, z) => G.at(x, z) + .05, [.5, .48, .45]); part.length = 0; }; for (const q of p) { part.push(q); if (!inT(...q)) flush(), part.push(q); } flush(); }
+  courts(t, G, R, y);
   return { paint: R.geo(), rails: rails.geo() };
 }
 

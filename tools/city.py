@@ -64,7 +64,7 @@ class Drape:
         m = self.m; h = self.h; i, j, k = T.T; fx = (P[..., 0] - m['x0']) / m['step'] - i[:, None]; fz = (P[..., 1] - m['z0']) / m['step'] - j[:, None]; a, b, c, d = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]
         lo = a[:, None] + fx * (b - a)[:, None] + fz * (c - a)[:, None]; hi = d[:, None] + (1 - fx) * (c - d)[:, None] + (1 - fz) * (b - d)[:, None]; return np.where(k[:, None] == 0, lo, hi)
 
-def carve(h, m, water, street):
+def carve(h, m, water, street, cars):
     """Digs rivers and lakes: flat water that follows the valley, with sloping banks (not where a street runs). Returns new heights and the water level grid."""
     wet = shapely.union_all(water); shapely.prepare(wet); xs, zs = m['x0'] + np.arange(m['nx']) * m['step'], m['z0'] + np.arange(m['nz']) * m['step']; near = np.zeros(h.shape, bool); out = np.full(h.shape, 99.); inside = near.copy(); edge = np.zeros(h.shape)
     for p in water:
@@ -72,7 +72,13 @@ def carve(h, m, water, street):
         if not X.size: continue
         P = shapely.points(X.ravel(), Z.ravel()); shapely.prepare(p); n_ = shapely.dwithin(p, P, 60); near[j, i] |= n_.reshape(X.shape); o_ = np.full(len(P), 99.); o_[n_] = shapely.distance(P[n_], p); out[j, i] = np.minimum(out[j, i], o_.reshape(X.shape)); a = shapely.contains(p, P); d = np.zeros(len(P)); d[a] = shapely.distance(P[a], p.boundary); inside[j, i] |= a.reshape(X.shape); edge[j, i] = np.maximum(edge[j, i], d.reshape(X.shape))
     lo = ndimage.minimum_filter(np.where(near, h, 1e6), size=11); lo = np.where(lo > 1e5, h, lo); sm = ndimage.gaussian_filter(np.where(near, lo, 0), 9) / np.maximum(ndimage.gaussian_filter(near.astype(float), 9), 1e-3)
-    level = np.where(near, sm - 2.4, h - 20); k = np.clip(out / 9, 0, 1); k = np.maximum(k * k * (3 - 2 * k), street); h = np.where(near & ~inside, np.minimum(h, (level + .5) * (1 - k) + h * k), h); return np.where(inside, np.minimum(h, level - .3 - np.minimum(edge * .25, 1.4)), h), level, inside   # only inside the water outline, so paths along the bank stay level
+    level = np.where(near, sm - 2.4, h - 20); h = h.copy()
+    for p in water:      # a lake is level from end to end; rivers (long and thin) follow their valley
+        if p.area < 300 or 4 * math.pi * p.area / p.length ** 2 < .16: continue
+        x0, z0, x1, z1 = p.bounds; i = slice(*np.searchsorted(xs, (x0 - 40, x1 + 40))); j = slice(*np.searchsorted(zs, (z0 - 40, z1 + 40))); X, Z = np.meshgrid(xs[i], zs[j]); P = shapely.points(X.ravel(), Z.ravel()); n_ = shapely.dwithin(p, P, 25).reshape(X.shape); a = n_ & inside[j, i]
+        ring = n_ & ~inside[j, i]; ring &= out[j, i] < 14
+        if a.any() and ring.any(): w_ = float(np.percentile(h[j, i][ring], 12)) - .75; level[j, i] = np.where(n_, w_, level[j, i]); h[j, i] = np.where(ring, np.maximum(h[j, i], w_ + .45), h[j, i])      # just under its shore, not sunk like a river
+    k = np.clip(out / 9, 0, 1); k = np.maximum(k * k * (3 - 2 * k), street); h = np.where(near & ~inside, np.minimum(h, (level + .5) * (1 - k) + h * k), h); s = np.clip(cars * 2 - 1, 0, 1); return np.where(inside, np.minimum(h, level - .3 - np.minimum(edge * .25, 1.4)) * (1 - s) + h * s, h), level, inside & (s < .5)   # a street that is no bridge crosses on solid ground (a culvert)   # only inside the water outline, so paths along the bank stay level
 
 def streets(roads, areas, buildings, water, play, CAR, core):
     """Street surface polygons by layer: (layer, polygon, height above the terrain)."""
@@ -136,7 +142,10 @@ def ground_mesh(surf, road, raised, dr, play, O, size=280.):
         P = np.concatenate([p for p, _ in L]).astype(np.float64); lay = np.concatenate([np.full(len(p), k, np.uint8) for p, k in L]); nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fl = (nn[:, 1] < 0) & (lay < 16); P[fl] = P[fl][:, [0, 2, 1]]
         V = np.round((P - O) * Q).astype(np.int32).reshape(-1, 3); key = np.c_[V, np.repeat(lay, 3)]; u, inv = np.unique(key, axis=0, return_inverse=True); ix = inv.ravel().reshape(-1, 3); ix = ix[(ix[:, 0] != ix[:, 1]) & (ix[:, 1] != ix[:, 2]) & (ix[:, 0] != ix[:, 2])]
         if len(ix): chunks.append(dict(kind='street', p=u[:, :3].astype('<i2').ravel(), l=u[:, 3].astype(np.uint8), i=ix.astype('<u2' if len(u) < 65536 else '<u4').ravel()))
-    return chunks, (cover > .985 * m['step'] ** 2)
+    # ground hidden for good: cells that lie completely under the surfaces together (their areas overlap, so adding them up is not enough)
+    hid = cover > .985 * m['step'] ** 2; jj, ii = np.nonzero(hid)
+    if len(ii): U = shapely.union_all([g.buffer(0) for _, g, _ in surf if not g.is_empty]).buffer(.03); shapely.prepare(U); x, z, st = m['x0'] + ii * m['step'], m['z0'] + jj * m['step'], m['step']; hid[jj, ii] = shapely.covers(U, shapely.box(x, z, x + st, z + st))
+    return chunks, hid
 
 def height(dr, x, z):
     m = dr.m; h = dr.h; fx = np.clip((np.asarray(x) - m['x0']) / m['step'], 0, m['nx'] - 1.001); fz = np.clip((np.asarray(z) - m['z0']) / m['step'], 0, m['nz'] - 1.001); i, j = fx.astype(int), fz.astype(int); fx, fz = fx - i, fz - j; a, b, c, d = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]

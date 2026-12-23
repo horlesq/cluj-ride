@@ -41,6 +41,11 @@ def overview(G, path, res=4.):
     im = im.resize((W_ // k, H_ // k), Image.LANCZOS); im.save(path, quality=80, method=6); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(path.with_name('map_lo.webp'), quality=80, method=6)
 
 
+def lift():
+    """How far the game's ground is above the real one, every 80 m: the display subtracts it, so altitude and slope are the true ones."""
+    x, z = np.arange(XMIN, XMAX + 1, 80), np.arange(ZMIN, ZMAX + 1, 80); X, Z = np.meshgrid(x, z); d = bare_ground(X, Z) - bare_ground(X, Z, True); return {'nx': len(x), 'step': 80, 'd': np.round(d * 10).astype(int).ravel().tolist()}
+
+
 def write(G, res):
     names, idx = [''], {'': 0}; roads = []; kinds = {}
     for r in G['roads']:
@@ -61,7 +66,7 @@ def write(G, res):
         h_ = heritage.setdefault(r['i']['value'], [r2(x), r2(z), n, ''])
         if 'y' in r and re.match(r'\d{4}', r['y']['value']): h_[3] = r['y']['value'][:4]
     pl = places(G, shops); h = G['h']; lo = float(np.floor(h.min())) - 20
-    city = {'about': 'Cluj-Napoca. Map data (c) OpenStreetMap contributors, ODbL. Heights: GEDTM30, OpenLandMap, CC BY 4.0.', 'origin': ORIGIN, 'tile': TILE, 'tiles': [I0, J0, I1, J1], 'bounds': [XMIN, ZMIN, XMAX, ZMAX], 'base': lo, 'sun': [C.SUN_AZ, C.SUN_EL], 'core': flat(ring_list(CORE)[0]), 'names': names, 'roads': roads, 'nodes': [v for n in G['N'] for v in (round(n[0] * 10), round(n[1] * 10), round(n[2] * 10))], 'edges': [v for e in G['E'] for v in e], 'places': pl, 'signals': [s[:2] for v in res.values() for s in v[2]], 'landmarks': land, 'hoods': list(hoods.values()), 'heritage': list(heritage.values()), 'photoPages': len(list((ROOT / 'public' / 'tex').glob('photo_*.webp')))}
+    city = {'about': 'Cluj-Napoca. Map data (c) OpenStreetMap contributors, ODbL. Heights: GEDTM30, OpenLandMap, CC BY 4.0.', 'origin': ORIGIN, 'tile': TILE, 'tiles': [I0, J0, I1, J1], 'bounds': [XMIN, ZMIN, XMAX, ZMAX], 'base': lo, 'sun': [C.SUN_AZ, C.SUN_EL], 'core': flat(ring_list(CORE)[0]), 'names': names, 'roads': roads, 'nodes': [v for n in G['N'] for v in (round(n[0] * 10), round(n[1] * 10), round(n[2] * 10))], 'edges': [v for e in G['E'] for v in e], 'places': pl, 'signals': [s[:2] for v in res.values() for s in v[2]], 'landmarks': land, 'hoods': list(hoods.values()), 'heritage': list(heritage.values()), 'docks': [[round(x, 1), round(z, 1)] for _, x, z, t in G['nodes'] if t.get('amenity') == 'bicycle_rental' and 'Moving' not in t.get('operator', '') and XMIN < x < XMAX and ZMIN < z < ZMAX], 'lift': lift(), 'photoPages': len(list((ROOT / 'public' / 'tex').glob('photo_*.webp')))}
     (OUT / 'city.bin').write_bytes(gzip.compress(json.dumps(city, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0)); print('city.bin', (OUT / 'city.bin').stat().st_size // 1024, 'KB', len(pl), 'places', len(hoods), 'neighbourhoods', list(hoods))
     # ---- the view: coarse heights inside, hills around, simple buildings
     coarse = h[::4, ::4]; ox = np.arange(XMIN - OUTER, XMAX + OUTER + 1, OSTEP); oz = np.arange(ZMIN - OUTER, ZMAX + OUTER + 1, OSTEP); X, Z = np.meshgrid(ox, oz); H = bare_ground(X, Z); inn = (X >= XMIN) & (X <= XMAX) & (Z >= ZMIN) & (Z <= ZMAX); H[inn] = C.height(G['dr'], X[inn], Z[inn])

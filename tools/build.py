@@ -1,7 +1,7 @@
 # Shared parts of the map build: projection, terrain, polygons, building shapes, landmarks, road and area rules.
 # The build itself: tools/tiles.py (and tools/city.py for the heavy geometry, tools/cook.mjs for street furniture).
 # x points east and z points south (three.js convention); ORIGIN in tools/area.py is (0, 0).
-import gzip, json, math, pathlib, re, sys, zlib
+import gzip, json, math, os, pathlib, re, sys, zlib
 import numpy as np
 import tifffile
 import mapbox_earcut as earcut
@@ -50,12 +50,27 @@ def flat(coords):
 # ---------------------------------------------------------------- terrain
 
 
-def bare_ground(X, Z):
-    """GEDTM30 bare-ground heights (OpenLandMap, CC BY 4.0) at local coordinates, smooth enough to ride on."""
-    d = np.load(ROOT / 'raw' / 'gedtm.npz'); a, t = d['a'] / 10., d['t']; lon = LON0 + X / KX; lat = LAT0 - Z / KZ
-    py, px = 27.8, 19.0; gy, gx = np.gradient(ndimage.gaussian_filter(a, 5), py, px); w = np.clip((np.hypot(gx, gy) - .035) / .05, 0, 1)      # the model wobbles by a few metres where the city is flat: smooth more there, keep the hills
-    a = ndimage.gaussian_filter(a, (2.6, 3.8)) * (1 - w) + ndimage.gaussian_filter(a, .9) * w
-    return ndimage.map_coordinates(a, [(lat - t[5]) / t[4] - .5, (lon - t[2]) / t[0] - .5], order=3)
+def stretch(a, py, px):
+    """Makes gentle relief stronger, so it can be felt on a screen: slopes up to 2 % grow 2.2 times, steep ones (10 % and more) only 1.25 times, so every street stays rideable.
+    The new surface is the one whose slopes come closest to the wanted ones everywhere (Poisson equation, solved with cosine transforms)."""
+    from scipy.fft import dctn, idctn
+    s = np.hypot(*np.gradient(ndimage.gaussian_filter(a, 2.5), py, px)); k = np.clip((s - .02) / .08, 0, 1); g = 2.2 - .95 * k * k * (3 - 2 * k) - .2 * np.clip((s - .14) / .12, 0, 1); g = ndimage.gaussian_filter(g, 3)
+    ux = np.diff(a, axis=1) / px * (g[:, 1:] + g[:, :-1]) / 2; uy = np.diff(a, axis=0) / py * (g[1:] + g[:-1]) / 2; div = np.zeros_like(a); div[:, :-1] += ux / px; div[:, 1:] -= ux / px; div[:-1] += uy / py; div[1:] -= uy / py
+    n, m = a.shape; lam = (2 * np.cos(np.pi * np.arange(n) / n) - 2)[:, None] / py ** 2 + (2 * np.cos(np.pi * np.arange(m) / m) - 2)[None] / px ** 2; lam[0, 0] = 1; q = dctn(div, type=2) / lam; q[0, 0] = 0; return idctn(q, type=2)
+
+
+GROUND = {}
+
+
+def bare_ground(X, Z, real=False):
+    """GEDTM30 bare-ground heights (OpenLandMap, CC BY 4.0) at local coordinates, smooth enough to ride on, with the relief stretched (real=True or RELIEF=0: true heights, needed for measuring in photos)."""
+    if not GROUND:
+        d = np.load(ROOT / 'raw' / 'gedtm.npz'); a, t = d['a'] / 10., d['t']
+        py, px = 27.8, 19.0; gy, gx = np.gradient(ndimage.gaussian_filter(a, 5), py, px); w = np.clip((np.hypot(gx, gy) - .035) / .05, 0, 1)      # the model wobbles by a few metres where the city is flat: smooth more there, keep the hills
+        a = ndimage.gaussian_filter(a, (2.6, 3.8)) * (1 - w) + ndimage.gaussian_filter(a, .9) * w; b = stretch(a, py, px) if os.environ.get('RELIEF') != '0' else a
+        at = lambda q, x, z: ndimage.map_coordinates(q, [[(LAT0 - z / KZ - t[5]) / t[4] - .5], [(LON0 + x / KX - t[2]) / t[0] - .5]], order=3)[0]; b = b + at(a, 0, 0) - at(b, 0, 0); GROUND.update(t=t, real=a, game=b)      # Piata Unirii keeps its true altitude
+    t = GROUND['t']; lon = LON0 + X / KX; lat = LAT0 - Z / KZ
+    return ndimage.map_coordinates(GROUND['real' if real else 'game'], [(lat - t[5]) / t[4] - .5, (lon - t[2]) / t[0] - .5], order=3)
 
 
 class Terrain:

@@ -26,10 +26,12 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 | CC0 assets | `python3 tools/fetch_assets.py`, then again with `--people` | `raw/ph`, `raw/dl` |
 | Textures | `.venv/bin/python tools/textures.py`, then `tools/lite.py` for phones | `public/tex`, `public/tex/lo` |
 | Facades | `tools/bl.sh facades.py` | `public/tex/fac_*.webp` |
-| Models | `tools/bl.sh people.py build`, `bike.py`, `cars.py`, `props.py` (people first) | `build/people`, `build/models` |
+| Models | `tools/bl.sh people.py build`, `bike.py` (player's Cluj Bike and the parked one), `cars.py`, `props.py`, `details.py` (people first) | `build/people`, `build/models` |
 | Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
 
 `tools/tiles.py i,j` and `node tools/cook.mjs i,j` do single tiles. Python: numpy shapely scipy tifffile imagecodecs mapbox-earcut pillow rasterio osmium scikit-learn. Blender 4.5 runs in the `cluj-blender` image (`tools/docker/blender`).
+
+The relief is stretched on purpose (`stretch()` in `tools/build.py`); `city.lift` holds the difference, so effort, routes and the display use real slopes and altitudes. Before measuring in photos (`tools/mly_*.py`, `pano.py`), rebuild with `RELIEF=0`.
 
 ### Matching the real city
 
@@ -60,6 +62,8 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/gen/` | generators without three.js: buildings and file format (run in the worker), road paint and street furniture (run once in `tools/cook.mjs`) |
 | `src/tile-worker.js`, `tiles.js` | loading, building and dropping tiles; light and ground paint in repeating "ring" textures; the distant view |
 | `src/shading.js`, `materials.js` | shared lighting patch and all map shaders |
+| `src/gen/details.js` | Cluj Bike stations, playgrounds, pitches, waste, lockers, signs, power lines from the map; front fences, bushes, carpet frames by rule |
+| `src/grass.js`, `birds.js` | grass close to the rider, pigeons on the squares (not on phones) |
 | `src/trees.js`, `world.js`, `models.js` | trees, landmarks, furniture; many copies with two levels of detail |
 | `src/bike.js`, `physics.js` | riding model with hills and e-bike, collisions (Rapier) |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |

@@ -24,6 +24,9 @@ export async function imageData(url, into) {
 
 export async function loadCity() {
   const [c, f] = await Promise.all(['city.bin', 'far.bin'].map((n) => track(gunzip(`data/${n}`)))), city = decodeCity(JSON.parse(new TextDecoder().decode(c))), far = unpack(f).chunks, S = city.tile;
+  // how far the game's ground lies above the real one (gentle relief is stretched, see tools/build.py): effort and display use the real slope and altitude
+  city.liftAt = (x, z) => { const L = city.lift; if (!L) return 0; const [x0, z0] = city.bounds, nz = L.d.length / L.nx, u = Math.min(L.nx - 1.001, Math.max(0, (x - x0) / L.step)), v = Math.min(nz - 1.001, Math.max(0, (z - z0) / L.step)), i = u | 0, j = v | 0, a = u - i, b = v - j, q = (m, n) => L.d[n * L.nx + m] / 10; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  for (const n of city.nodes) n[2] -= city.liftAt(n[0], n[1]); // routes weigh the real climb
   city.ground = new Ground(S, far.find((q) => q.kind === 'coarse'), city.bounds[0], city.bounds[1], city.base); city.far = far;
   const at = new Map(); for (const e of city.edges) { const p = city.roads[e[2]].p, m = (e[3] + e[4]) >> 1, k = `${Math.floor(p[2 * m] / S)}_${Math.floor(p[2 * m + 1] / S)}`; if (!at.has(k)) at.set(k, []); at.get(k).push(e); } city.edgesOf = (k) => at.get(k) || []; return city;
 }

@@ -14,7 +14,7 @@ ROAD_W.setdefault('trunk_link', 6); ROAD_W.setdefault('motorway_link', 6); line 
 hexs = lambda v: [int(v[i:i + 2], 16) for i in (1, 3, 5)]
 
 
-def terrain(roads, water):
+def terrain(roads, water, areas, homes):
     """Bare ground, streets levelled across their width, rivers dug in."""
     nx, nz = int((XMAX - XMIN) / STEP) + 1, int((ZMAX - ZMIN) / STEP) + 1; X, Z = np.meshgrid(XMIN + np.arange(nx) * STEP, ZMIN + np.arange(nz) * STEP); h = bare_ground(X, Z).astype(np.float64); m = dict(x0=XMIN, z0=ZMIN, step=STEP, nx=nx, nz=nz, min=0.)
     at = lambda x, z: C.height(C.Drape(h, m), x, z); P, Y, HW = [], [], []
@@ -22,12 +22,22 @@ def terrain(roads, water):
         if r['t'] not in CAR or r.get('b') or r.get('ly', 0) < 0: continue
         l = line(r); n = max(2, int(l.length / 3) + 1); q = np.array([l.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n)]); P.append(q); Y.append(ndimage.gaussian_filter1d(at(*q.T), 5, mode='nearest')); HW.append(np.full(n, r['w'] / 2))
     P, Y, HW = np.concatenate(P), np.concatenate(Y), np.concatenate(HW); d, j = cKDTree(P).query(np.c_[X.ravel(), Z.ravel()], k=4, distance_upper_bound=16, workers=6); j = np.minimum(j, len(P) - 1); w = np.where(np.isfinite(d), 1 / (np.where(np.isfinite(d), d, 1) + .5) ** 2, 0); ok = np.isfinite(d[:, 0]); hr = (w * Y[j]).sum(1) / np.maximum(w.sum(1), 1e-9); k = np.clip(1 - (np.where(ok, d[:, 0], 99) - HW[j[:, 0]] - 1.5) / 7, 0, 1); k = (k * k * (3 - 2 * k)).reshape(h.shape); h = h * (1 - k) + np.where(ok, hr, 0).reshape(h.shape) * k
-    h, level, wet = C.carve(h, m, water, k); dry = ~ndimage.binary_dilation(wet, iterations=2); hb = ndimage.gaussian_filter(np.where(dry, h, 0), 5) / np.maximum(ndimage.gaussian_filter(dry.astype(float), 5), 1e-6)
+    if os.environ.get('RELIEF') != '0':      # open ground is never a table top: mounds and dips, higher in woods and on the hills, none at streets, homes, pitches, water and squares
+        rg = np.random.default_rng(7); wave = lambda s_: (lambda q: q / q.std())(ndimage.gaussian_filter(rg.standard_normal(h.shape), s_ / STEP)); keep = lambda gs: ndimage.distance_transform_edt(np.array(C.raster([(p, 1) for p in gs], (XMIN - STEP / 2, ZMIN - STEP / 2, XMAX + STEP / 2, ZMAX + STEP / 2), STEP, 0))[:nz, :nx] == 0) * STEP
+        flat_ = np.minimum(keep(homes) - 3, keep([p.buffer(3) for k_, p in areas if k_ in ('pitch', 'playground', 'water')] + [line(r).buffer(4) for r in roads if r['t'] in ('rail', 'tram') or r.get('b') or r['t'] == 'steps']) - 2); gd = np.where(ok, d[:, 0] - HW[j[:, 0]], 16).reshape(h.shape) - 2; r_ = np.clip(np.minimum(flat_ / 13, gd / 10), 0, 1); r_ = r_ * r_ * (3 - 2 * r_)
+        wild = np.array(C.raster([(p, 1) for k_, p in areas if k_ == 'wood'], (XMIN - STEP / 2, ZMIN - STEP / 2, XMAX + STEP / 2, ZMAX + STEP / 2), STEP, 0))[:nz, :nx] > 0; hill = np.clip((np.hypot(*np.gradient(ndimage.gaussian_filter(h, 8), STEP)) - .05) / .1, 0, 1); inn = np.array(C.raster([(CORE, 1)], (XMIN - STEP / 2, ZMIN - STEP / 2, XMAX + STEP / 2, ZMAX + STEP / 2), STEP, 0))[:nz, :nx] > 0
+        amp = np.where(inn, .22, .42) + .45 * np.maximum(wild, hill) * ~inn; h += (wave(14) + .42 * wave(6.5)) * amp * r_
+    kc = k; W = []      # banks stay level under paths and at both ends of a bridge
+    for r in roads:
+        if r.get('ly', 0) < 0 or r['t'] == 'steps' or (r['t'] in CAR and not r.get('b')): continue
+        l = line(r); q = [l.interpolate(t).coords[0] for t in (np.arange(0, l.length, 2.5) if not r.get('b') else (0, 2, 4, max(0, l.length - 4), max(0, l.length - 2), l.length))]; W += [(*c, r['w'] / 2) for c in q]
+    W = np.array(W); d2, j2 = cKDTree(W[:, :2]).query(np.c_[X.ravel(), Z.ravel()], distance_upper_bound=12, workers=6); kp = np.clip(1 - (np.where(np.isfinite(d2), d2 - W[np.minimum(j2, len(W) - 1), 2], 99) - 1.5) / 4.5, 0, 1).reshape(h.shape); k = np.maximum(k, kp * kp * (3 - 2 * kp))
+    h, level, wet = C.carve(h, m, water, k, kc); dry = ~ndimage.binary_dilation(wet, iterations=2); hb = ndimage.gaussian_filter(np.where(dry, h, 0), 5) / np.maximum(ndimage.gaussian_filter(dry.astype(float), 5), 1e-6)
     return np.round(h, 2), level, np.where(dry, h, hb), m
 
 
 def world():
-    els = json.loads((ROOT / 'raw' / 'osm.json').read_text())['elements']; big = PLAY.buffer(60); areas, B, roads, nodes, lots, fences = [], [], [], [], [], []
+    els = json.loads((ROOT / 'raw' / 'osm.json').read_text())['elements']; big = PLAY.buffer(60); areas, B, roads, nodes, lots, fences, spots, plines = [], [], [], [], [], [], [], []
     for el in els:
         tags = el.get('tags') or {}
         if el['type'] == 'node': nodes.append((el['id'], *proj(el['lat'], el['lon']), tags)); continue
@@ -40,6 +50,11 @@ def world():
                     p = max(polys_of(p.buffer(0)) or [None], key=lambda q: q.area if q else 0)
                     if p: B.append((el['id'], tags, p))
             continue
+        what = 'play' if tags.get('leisure') == 'playground' else 'pitch' if tags.get('leisure') == 'pitch' else 'fuel' if tags.get('amenity') == 'fuel' else 'fountain' if tags.get('amenity') == 'fountain' else 'waste' if tags.get('amenity') in ('recycling', 'waste_disposal') else None
+        if what:
+            for p in polys_of(element_polygon(el))[:1]:
+                q = list(p.minimum_rotated_rectangle.exterior.coords); a_, b_ = (q[0], q[1]), (q[1], q[2]); a_, b_ = (a_, b_) if math.dist(*a_) >= math.dist(*b_) else (b_, a_); c_ = p.minimum_rotated_rectangle.centroid; spots.append((what, c_.x, c_.y, math.atan2(a_[1][1] - a_[0][1], a_[1][0] - a_[0][0]), math.dist(*a_), math.dist(*b_), tags.get('sport', '')))
+        if tags.get('power') == 'line' and el['type'] == 'way': plines.append((way_coords(el), el['nodes']))
         k = area_kind(tags)
         if k and tags.get('tunnel') != 'culvert':
             for p in polys_of(element_polygon(el)):
@@ -65,7 +80,7 @@ def world():
         p = B[i][2]; dup = [j for j in tree.query(p) if j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area)]
         if not dup: kept.add(i)
         elif len(dup) == 1 and p.interiors and not B[dup[0]][2].interiors and Polygon(p.exterior).area > .8 * B[dup[0]][2].area: kept.discard(dup[0]); kept.add(i)   # mapped twice: keep the version with the courtyard
-    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm')
+    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water, areas, bp); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm')
     np.save(ROOT / 'build' / 'terrain.npy', h.astype(np.float32))
     for r in roads:
         if r.get('b'): r['b'] = [r2(tb.at(*r['p'][:2])), r2(tb.at(*r['p'][-2:]))]
@@ -126,9 +141,15 @@ def world():
     say('graph', len(N), 'nodes', len(E), 'edges', sum(x[5] for x in E), 'closed to bikes')
     T = np.array([t for t in json.loads((ROOT / 'raw' / 'trees.json').read_text())]); gone = [(-1e9, 0)]; gf = ROOT / 'raw' / 'trees_gone.json'; gone += json.loads(gf.read_text()) if gf.exists() else []      # tools/check_trees.py
     T = T[(cKDTree(gone).query(T[:, :2])[0] > .8) & (np.abs(T[:, 0]) < 9e3)]; lines = [line(r) for r in roads]
-    G.update(areas=areas, atree=STRtree([p for _, p in areas]), water=water, B=B, bp=bp, btree=btree, recs=recs, roofs=roofs, roads=roads, lines=lines, rtree=STRtree(lines), nodes=nodes, lots=[l for l in lots if l.area > 60], fences=fences, h=h, level=level, m=m, ter=ter, dr=C.Drape(h, m), trees=T, cnt=cnt, N=N, E=E)
+    G.update(areas=areas, atree=STRtree([p for _, p in areas]), water=water, B=B, bp=bp, btree=btree, recs=recs, roofs=roofs, roads=roads, lines=lines, rtree=STRtree(lines), nodes=nodes, spots=spots, plines=plines, lots=[l for l in lots if l.area > 60], fences=fences, h=h, level=level, m=m, ter=ter, dr=C.Drape(h, m), trees=T, cnt=cnt, N=N, E=E)
     G['bt'] = np.array([tile_of(p.centroid.x, p.centroid.y) for p in bp]); G['tt'] = np.floor(T[:, :2] / TILE).astype(int); G['nt'] = {}
     for n in nodes: G['nt'].setdefault(tile_of(n[1], n[2]), []).append(n)
+    sn = [Point(x, z) for _, x, z, t in nodes if t.get('shop') or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream', 'post_office', 'clinic', 'dentist', 'doctors', 'veterinary', 'bureau_de_change') or t.get('office')]; G['shops'] = STRtree(sn) if sn else None
+    G['yaw'] = {}; G['pl'] = []      # power lines: direction at every tower, and the spans with the height of their feet
+    for c, ids in plines:
+        for i_, (id_, (x, z)) in enumerate(zip(ids, c)): u, v = c[max(0, i_ - 1)], c[min(len(c) - 1, i_ + 1)]; G['yaw'][id_] = round(math.atan2(v[0] - u[0], v[1] - u[1]), 3)
+        for (x, z), (X_, Z_) in zip(c, c[1:]): G['pl'].append((LineString([(x, z), (X_, Z_)]), [r2(x), r2(ter.at(x, z)), r2(z), r2(X_), r2(ter.at(X_, Z_)), r2(Z_)]))
+    f = ROOT / 'raw' / 'shadow.npz'; q = np.load(f) if f.exists() else {}; G['ndvi'] = (q['ndvi'], q['b']) if 'ndvi' in q else None
 
 
 def tile(key):
@@ -164,6 +185,7 @@ def tile_(key):
             e = ''
             for s, t in zip(ring, ring[1:] + ring[:1]): dx, dz = t[0] - s[0], t[1] - s[1]; L = math.hypot(dx, dz) or 1; mx, mz = (s[0] + t[0]) / 2, (s[1] + t[1]) / 2; nx, nz = dz / L, -dx / L; pt = Point(mx + nx * .5, mz + nz * .5); e += '2' if any(q != n and bp[q].contains(pt) for q in btree.query(pt)) else '0' if street.distance(Point(mx + nx, mz + nz)) < 9 else '1'
             fl.append(e)
+        if g['shops'] is not None and len(g['shops'].query(p, 'dwithin', 4.5)): rec['s'] = 1      # the map knows a shop, bank or restaurant here
         rec['e'] = fl; r = g['roofs'][n]
         if not r: rec['f'] = rec.get('f', 1); rec.pop('t', None); v, ix = triangulate(p); r = dict(v=[c for x, z in v for c in (x, z, 0)], f=[ix[q:q + 3] for q in range(0, len(ix), 3)], g=[])
         v0, f0 = len(verts) // 3, len(faces); ox, oz = rec['o'][:2]; V = r['v']; verts += [c for q in range(0, len(V), 3) for c in (round((V[q] - ox) * 50), round((V[q + 1] - oz) * 50), round(V[q + 2] * 100))]
@@ -183,6 +205,16 @@ def tile_(key):
         w = shapely.contains_xy(wood, x, z); c = gw if w else gap; k = (w, round(x / c), round(z / c))
         if k in seen and not mapped: continue
         seen.add(k); s_ = seed(round(x * 7 + z * 13), 3); t = t or 5.6 + s_ * 2.6; r = (r or 2.1) * (1.45 if w else 1); trees.append([r2(x), r2(z), round(t, 1), 1 if leaf or (w and s_ < .1) else 0, round(min(max(r, .2 * t), .62 * t), 1)])
+    if g['ndvi'] is not None:      # small trees the canopy map does not know: where the summer pictures are green, close to homes
+        nd, bb = g['ndvi']; hh, ww = nd.shape; homes = [bp[n] for n in mine if g['recs'][n][0]['k'] in ('block', 'house', 'mid', 'public')]; ht = STRtree(homes) if homes else None; have = cKDTree(np.array([t[:2] for t in trees] or [(1e9, 0)])); wo = unary_union([p for k, p in areas if k in ('pitch', 'playground', 'wood')]) if areas else Polygon(); shapely.prepare(wo); rg = np.random.default_rng(abs(i * 1000 + j)); new = []
+        for gx in np.arange(x0 + 3, x0 + TILE, 6.5):
+            for gz in np.arange(z0 + 3, z0 + TILE, 6.5):
+                x, z = gx + rg.uniform(-2.6, 2.6), gz + rg.uniform(-2.6, 2.6); u, v = int(((LON0 + x / KX) - bb[0]) / (bb[2] - bb[0]) * ww), int((bb[3] - (LAT0 - z / KZ)) / (bb[3] - bb[1]) * hh)
+                if not (0 <= u < ww and 0 <= v < hh) or rg.random() > np.clip((nd[v, u] - .36) / .34, 0, 1) * .5 or ht is None or have.query((x, z))[0] < 4.2: continue
+                q = Point(x, z)
+                if not len(ht.query(q, 'dwithin', 26)) or shapely.contains_xy(bun, x, z) or shapely.contains_xy(road_p, x, z) or shapely.contains_xy(raised, x, z) or shapely.contains_xy(wet, x, z) or shapely.contains_xy(wo, x, z) or bun.distance(q) < 1.6: continue
+                h_ = rg.uniform(3.4, 7.2); new.append([r2(x), r2(z), round(h_, 1), 0, round(h_ * rg.uniform(.3, .42), 1)])
+        trees += new[:420] if len(new) <= 420 else [new[q] for q in rg.choice(len(new), 420, False)]
     ln = 384; pad = 40 + N5; a0, b0 = max(0, a - 40), max(0, b - 40); mb = dict(ml, x0=XMIN + a0 * STEP, z0=ZMIN + b0 * STEP); Hb = g['h'][b0:b + pad + 1, a0:a + pad + 1]; mb.update(nx=Hb.shape[1], nz=Hb.shape[0]); solids = [(bp[n], g['recs'][n][3]) for n in btree.query(T.buffer(195))]; shade, sky = C.light(T.bounds, C.Drape(Hb, mb), solids, trees + [t[:5] for t in W_[~inT].tolist()], ln)
     # ---- ground paint: 0 rough grass, 1 wood, 2 bare soil, 3 lawn, 4 sports pitch, 5 path or playground
     PV = [('wood', 1), ('dirt', 2), ('park', 3), ('grass', 3), ('pitch', 4), ('playground', 5)]; paint = C.raster([(p, v) for k, v in PV for q, p in areas if q == k] + [(line(r).buffer(max(r['w'], 1.8) / 2), 5) for r in roads if r['t'] not in CAR and r['t'] not in ('tram', 'rail')] + [(line(r).buffer(1.9), 2) for r in roads if r['t'] == 'rail'], T.bounds, TILE / 512, 0)[:512, :512]
@@ -201,7 +233,7 @@ def tile_(key):
 
 
 def things(key, roads, T):
-    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark')}; shops = []; at = {}
+    props = {k: [] for k in ('bench', 'lamp', 'crossing', 'signal', 'art', 'stop', 'bin', 'bikepark', 'dock', 'waste', 'locker', 'charger', 'cismea', 'fountain', 'hydrant', 'pylon', 'ppole', 'sign', 'mirror', 'play', 'picnic', 'kiosk', 'ad', 'pitch', 'fuel', 'line')}; shops = []; at = {}
     for r in roads:
         if r['t'] in CAR:
             for x, z in zip(r['p'][::2], r['p'][1::2]): at.setdefault((x, z), r)
@@ -221,8 +253,27 @@ def things(key, roads, T):
         elif am == 'bicycle_parking': props['bikepark'].append(p)
         elif (tags.get('tourism') == 'artwork' and tags.get('artwork_type') in ('statue', 'bust', 'sculpture')) or tags.get('historic') in ('memorial', 'monument') and tags.get('memorial') not in ('plaque', 'stolperstein', 'stone'):
             if all(math.dist(p, q) > d for q, d in (((24, 35), 14), ((553, -161), 14), ((213, 16), 5))): props['art'].append([*p, tags.get('name', ''), tags.get('artwork_type', tags.get('memorial', ''))])
+        if am == 'bicycle_rental' and 'Moving' not in tags.get('operator', ''): props['dock'].append([*p, int(num(tags.get('capacity')) or 20)])
+        elif am in ('recycling', 'waste_disposal'): props['waste'].append([*p, int(am == 'recycling')])
+        elif am == 'parcel_locker': props['locker'].append(p)
+        elif am == 'charging_station': props['charger'].append(p)
+        elif am in ('drinking_water',) or tags.get('man_made') == 'water_tap': props['cismea'].append(p)
+        elif am == 'fountain': props['fountain'].append([*p, 5])
+        elif tags.get('emergency') == 'fire_hydrant' and tags.get('fire_hydrant:type') != 'underground': props['hydrant'].append(p)
+        elif tags.get('power') in ('tower', 'pole'): props['pylon' if tags['power'] == 'tower' else 'ppole'].append([*p, G['yaw'].get(id_, 0)])
+        elif hw in ('stop', 'give_way'):
+            w = way(x, z)
+            if w: props['sign'].append([*p, *w, int(hw == 'stop'), -1 if tags.get('direction') == 'backward' else 1])
+        elif hw == 'traffic_mirror': props['mirror'].append(p)
+        elif tags.get('leisure') == 'playground': props['play'].append([*p, 0, 13, 10])
+        elif tags.get('leisure') == 'picnic_table': props['picnic'].append(p)
+        elif tags.get('shop') in ('kiosk', 'newsagent') or am == 'kiosk': props['kiosk'].append(p)
+        elif tags.get('advertising') or tags.get('man_made') == 'advertising': props['ad'].append([*p, int(tags.get('advertising') == 'column')])
         kind = tags.get('shop') or (am if am in ('restaurant', 'cafe', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'ice_cream') else None)
         if tags.get('name') and kind: shops.append([*p, tags['name'][:26], kind, {'yes': 1, 'no': 0}.get(tags.get('outdoor_seating'), 1 if tags.get('outdoor_seating') else 2)])
+    for k, x, z, an, L, W, sp in G['spots']:
+        if tile_of(x, z) == key: props[{'waste': 'waste'}.get(k, k)].append([r2(x), r2(z), 1] if k == 'waste' else [r2(x), r2(z), round(min(L, W), 1)] if k == 'fountain' else [r2(x), r2(z), round(an, 3), round(L, 1), round(W, 1), sp])
+    props['line'] = [v for l, v in G['pl'] if l.intersects(T)]
     return props, shops
 
 

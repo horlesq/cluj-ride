@@ -10,14 +10,14 @@ const V = (a) => new THREE.Vector3(...a), clamp = THREE.MathUtils.clamp, Y = new
 
 export class Bike {
   constructor(scene, gltf, rider, ground) {
-    this.g = ground; const geo = geometries(gltf), pivot = { frame: [0, 0, 0], steer: B.HT, wheel_f: [0, R, WB / 2], wheel_r: [0, R, -WB / 2], crank: B.BB, pedal_l: [.132, B.BB[1] - .17, B.BB[2]], pedal_r: [-.132, B.BB[1] + .17, B.BB[2]], helmet: [0, 0, 0] };
+    this.g = ground; this.lift = () => 0; const geo = geometries(gltf), pivot = { frame: [0, 0, 0], steer: B.HT, wheel_f: [0, R, WB / 2], wheel_r: [0, R, -WB / 2], crank: B.BB, pedal_l: [.132, B.BB[1] - .17, B.BB[2]], pedal_r: [-.132, B.BB[1] + .17, B.BB[2]], helmet: [0, 0, 0] };
     this.root = new THREE.Group(); this.lean = new THREE.Group(); this.root.add(this.lean); scene.add(this.root); this.o = {};
     for (const k in geo) { const p = pivot[k]; geo[k].translate(-p[0], -p[1], -p[2]); const m = this.o[k] = new THREE.Mesh(geo[k], MAT.solid); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.position.set(...p); }
     const { frame, steer, wheel_f, wheel_r, crank, pedal_l, pedal_r, helmet } = this.o; this.lean.add(frame, steer, wheel_r, crank); wheel_f.position.sub(steer.position); steer.add(wheel_f); for (const p of [pedal_l, pedal_r]) { p.position.sub(crank.position); crank.add(p); } this.axis = V(B.axis).normalize();
     this.rider = new Rider(rider, this, helmet); this.pos = new THREE.Vector3(); this.reset(0);
     this.parcel = null;
   }
-  reset(h) { Object.assign(this, { h, v: 0, y: 0, vy: 0, phi: 0, steerA: 0, pitch: 0, crankA: 0, wheelA: 0, air: false, crash: 0, stamina: 1, power: 0, bump: 0, skid: 0, surf: 1, slope: 0, wob: 0 }); }
+  reset(h) { Object.assign(this, { h, v: 0, y: 0, vy: 0, phi: 0, steerA: 0, pitch: 0, crankA: 0, wheelA: 0, air: false, crash: 0, stamina: 1, power: 0, bump: 0, skid: 0, surf: 1, slope: 0, grade: 0, wob: 0 }); }
   get fx() { return Math.sin(this.h); } get fz() { return Math.cos(this.h); }
   get speed() { return this.v; }
 
@@ -27,8 +27,8 @@ export class Bike {
     if (this.crash > 0) { this.crash -= dt; this.v *= Math.exp(-dt * 3.2); this.phi += ((this.crashSide * 1.32) - this.phi) * Math.min(1, dt * 7); const m = phys.move(p, this.fx * this.v * dt, this.fz * this.v * dt, this.y); p.x += m.x; p.z += m.z; this.y = g.top(p.x, p.z); if (this.crash <= 0) { ev.recover = true; this.phi = 0; } p.y = this.y; return ev; }
     const kind = g.kind(p.x, p.z); this.surf = g.deck(p.x, p.z) > this.y - .5 ? 1 : kind; const soft = this.surf === 0, cobble = city.cobble && city.cobble(p.x, p.z);
     // ---- forward motion
-    const sprint = i.sprint && i.pedal && this.stamina > .02 && !this.tired; if (this.stamina < .02) this.tired = true; if (this.stamina > .3) this.tired = false; this.stamina = clamp(this.stamina + dt * (sprint ? -.13 : i.pedal ? (this.slope > .05 && !this.electric ? -.12 * (this.slope - .03) : .045) : .09), 0, 1);
-    const W = i.pedal * ((sprint ? 720 : 300) + (this.electric ? 380 * clamp((7.4 - v) / 1.2, 0, 1) : 0)), slope = this.slope; let a = 0; if (!this.air) { if (i.pedal) a += v < 0 ? 4 : Math.min(sprint ? 3.6 : 2.7, W / (MASS * Math.max(v, 1.3))); a -= G * Math.sin(Math.atan(slope)) * .9; a -= Math.sign(v) * (soft ? .42 : cobble ? .13 : .06); }
+    const sprint = i.sprint && i.pedal && this.stamina > .02 && !this.tired; if (this.stamina < .02) this.tired = true; if (this.stamina > .3) this.tired = false; this.stamina = clamp(this.stamina + dt * (sprint ? -.13 : i.pedal ? (this.grade > .05 && !this.electric ? -.12 * (this.grade - .03) : .045) : .09), 0, 1);
+    const W = i.pedal * ((sprint ? 720 : 300) + (this.electric ? 380 * clamp((7.4 - v) / 1.2, 0, 1) : 0)), slope = this.grade; let a = 0; if (!this.air) { if (i.pedal) a += v < 0 ? 4 : Math.min(sprint ? 3.6 : 2.7, W / (MASS * Math.max(v, 1.3))); a -= G * Math.sin(Math.atan(slope)) * .9; a -= Math.sign(v) * (soft ? .42 : cobble ? .13 : .06); }
     a -= Math.sign(v) * .0043 * v * v; this.power += ((i.pedal && !this.air ? W : 0) - this.power) * Math.min(1, dt * 6); this.skid = 0;
     if (i.brake && !this.air) { if (v > .25) { a -= (soft ? 4.2 : 6.8) * i.brake; if (v > 5 && i.brake > .9) this.skid = 1; } else a -= v > -1.4 ? 1.6 : 0; }
     const nv = v + a * dt; v = !i.pedal && !i.brake && Math.abs(nv) < .12 && Math.abs(slope) < .03 ? 0 : i.brake && v > .25 && nv < .25 ? .1 : clamp(nv, -1.5, 19); this.v = v;
@@ -43,7 +43,7 @@ export class Bike {
     const yf = g.top(p.x + this.fx * WB / 2, p.z + this.fz * WB / 2), yr = g.top(p.x - this.fx * WB / 2, p.z - this.fz * WB / 2), gy = Math.max((yf + yr) / 2, Math.min(yf, yr)), target = Math.atan2(yf - yr, WB);
     if (this.air) { this.vy -= G * dt; this.y += this.vy * dt; this.airT += dt; if (this.y <= gy) { ev.land = -this.vy; ev.airTime = this.airT; this.air = false; this.bump = Math.min(1, -this.vy / 6); this.y = gy; this.vy = 0; } }
     else { const rise = (gy - this.y) / dt; if (i.hop && s > 1.5) { this.air = true; this.airT = 0; this.vy = 3.15 + Math.max(0, this.slope * v * .5); ev.hop = true; } else if (rise < -2.2 - s * .16) { this.air = true; this.airT = 0; this.vy = this.slope * v; } else { const step = gy - this.y; if (step > .06) { this.bump = Math.max(this.bump, Math.min(1, step * 4 * Math.min(1, s / 6))); ev.kerb = step; } this.y += step * Math.min(1, dt * 28); } }
-    const ahead = g.top(p.x + this.fx * 1.6, p.z + this.fz * 1.6), back = g.top(p.x - this.fx * 1.6, p.z - this.fz * 1.6); this.slope += (clamp((ahead - back) / 3.2, -.35, .35) - this.slope) * Math.min(1, dt * 7); this.pitch += ((this.air ? .06 + this.vy * .035 : target) - this.pitch) * Math.min(1, dt * (this.air ? 4 : 16)); this.bump *= Math.exp(-dt * 7);
+    const ahead = g.top(p.x + this.fx * 1.6, p.z + this.fz * 1.6), back = g.top(p.x - this.fx * 1.6, p.z - this.fz * 1.6); this.slope += (clamp((ahead - back) / 3.2, -.35, .35) - this.slope) * Math.min(1, dt * 7); this.grade = this.slope - (this.lift(p.x + this.fx * 12, p.z + this.fz * 12) - this.lift(p.x - this.fx * 12, p.z - this.fz * 12)) / 24; this.pitch += ((this.air ? .06 + this.vy * .035 : target) - this.pitch) * Math.min(1, dt * (this.air ? 4 : 16)); this.bump *= Math.exp(-dt * 7);
     p.y = this.y; const gear = v < 3 ? 1.9 : v < 6 ? 2.7 : v < 9.5 ? 3.6 : 4.6; if (i.pedal && !this.air) this.crankA += Math.max(v, .8) / (R * gear) * dt; else { const lv = Math.round(this.crankA / Math.PI - .5) * Math.PI + Math.PI / 2; this.crankA += (lv - this.crankA) * Math.min(1, dt * 3); } this.wheelA += v / R * dt; this.sprinting = sprint; this.i = i;
     if (cobble || soft) this.wob = Math.sin(this.wheelA * (cobble ? 3.1 : 1.3)) * Math.min(1, s / 5) * (cobble ? .006 : .009); else this.wob *= .8;
     return ev;
