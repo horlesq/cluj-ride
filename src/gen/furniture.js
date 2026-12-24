@@ -49,7 +49,7 @@ export function furnish(city, t, G, blds) {
     if (hash(cx * 7 + cz) < .24 && G.kind(cx + f.nx * 1.4, cz + f.nz * 1.4) !== 1) put('awning', cx + f.nx * .04, cz + f.nz * .04, Math.atan2(f.nx, f.nz), f.bay * .3, pick([[.42, .05, .04], [.04, .16, .1], [.05, .1, .27], [.55, .42, .2], [.2, .2, .21]], hash(cz * 9)));
     if (seat === 1 || (seat === 2 && hash(x * 5) < (Math.hypot(x + 20, z - 60) < 130 ? .95 : .4))) terrace(f, cx, cz, x, z, kind);
   }
-    const own = details(city, t, G, blds, { put, post, solids, occupied, free, roadAt, near }), wires = overhead(t, G, put, post), fences = [...fenceRuns(t, G, free, solids), ...own];
+    const own = details(city, t, G, blds, { put, post, solids, occupied, free, roadAt, near }), wires = overhead(t, G, put, post), fences = [...fenceRuns(t, G, free, solids), ...own]; fences.push(...river(t, G, fences, solids, free));
   // bollards along the old-town pedestrian streets, utility boxes
   for (const r of t.roads) if (r.t === 'pedestrian' && inside(city.core, [r.p[0], r.p[1]])) { const n = r.p.length; for (const [i, j] of [[0, 2], [n - 2, n - 4]]) { const dx = r.p[j] - r.p[i], dz = r.p[j + 1] - r.p[i + 1], L = Math.hypot(dx, dz) || 1; for (const o of [-1.7, 0, 1.7]) { const x = r.p[i] + dx / L * 3 - dz / L * o, z = r.p[i + 1] + dz / L * 3 + dx / L * o; if (G.kind(x, z) === 2 && G.kind(x - dx / L * 5, z - dz / L * 5) === 1) { put('bollard', x, z); post(x, z, .1, 1); } } } }
   blds.facades.forEach((f, i) => { if (hash(i * 17) < .018 && f.L > 6) { const x = (f.a[0] + f.e[0]) / 2 + f.nx * .4, z = (f.a[1] + f.e[1]) / 2 + f.nz * .4; if (G.kind(x, z) === 2) { put('utilbox', x, z, Math.atan2(f.nx, f.nz)); post(x, z, .35, 1.2); } } });
@@ -84,6 +84,16 @@ function fenceRuns(t, G, free, solids) {
     const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az, n = Math.max(1, Math.round(Math.hypot(dx, dz) / 2.2)); let run = null;
     const flush = (e) => { if (run === null) return; const s = run; run = null; const x0 = ax + dx * s, z0 = az + dz * s, x1 = ax + dx * e, z1 = az + dz * e, L = Math.hypot(x1 - x0, z1 - z0); if (L < .5) return; out.push([k, h, x0, z0, x1, z1]); const m = Math.max(1, Math.ceil(L / 14)); for (let j = 0; j < m; j++) { const a = [x0 + (x1 - x0) * j / m, z0 + (z1 - z0) * j / m], b = [x0 + (x1 - x0) * (j + 1) / m, z0 + (z1 - z0) * (j + 1) / m], ya = G.at(...a), yb = G.at(...b), lo = Math.min(ya, yb); solids.push([(a[0] + b[0]) / 2, lo - .3, (a[1] + b[1]) / 2, Math.atan2(x1 - x0, z1 - z0), Math.max(.06, W[k] / 2), (h + .7 + Math.abs(ya - yb)) / 2, L / m / 2]); } };
     for (let j = 0; j < n; j++) { const c = (j + .5) / n; if (free(ax + dx * c, az + dz * c, 1)) flush(j / n); else run ??= j / n; } flush(1);
+  }
+  return out;
+}
+
+/** Railings along the water wherever a street or a pavement runs close to it: they stand at the edge of the street, not down on the bank. */
+function river(t, G, have, solids, free) {
+  const out = [], mid = have.map(([, , a, b, c, d]) => [(a + c) / 2, (b + d) / 2]), decks = t.roads.filter((r) => r.b), deck = (x, z) => decks.some((r) => { for (let i = 2; i < r.p.length; i += 2) { const a = r.p[i - 2], b = r.p[i - 1], dx = r.p[i] - a, dz = r.p[i + 1] - b, q = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(a + dx * q - x, b + dz * q - z) < r.w / 2 + 1.6) return true; } return false; });
+  for (const r of t.banks || []) for (let i = 0; i < r.length; i += 2) {
+    const j = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .6) continue; const nx = (bz - az) / L, nz = -(bx - ax) / L, n = Math.max(1, Math.round(L / 3)), P = (q, o) => [ax + (bx - ax) * q + nx * o, az + (bz - az) * q + nz * o], edge = (q) => { for (let o = .15; o < 7; o += .25) if (G.kind(...P(q, o)) > 0) return Math.max(.15, o - .3); return null; }; let last = null;
+    for (let k = 0; k <= n; k++) { const o = edge(k / n), a = o === null ? null : P(k / n, o); if (a && last) { const m = [(a[0] + last[0]) / 2, (a[1] + last[1]) / 2], l = Math.hypot(a[0] - last[0], a[1] - last[1]); if (l > .3 && l < 6 && t.inT(...m) && ![last, m, a].some((q) => free(...q, .15)) && !deck(...m) && !deck(...a) && Math.abs(G.at(...a) - G.at(...last)) < 1.2 && !mid.some(([x, z]) => Math.abs(x - m[0]) < 2.2 && Math.abs(z - m[1]) < 2.2)) { out.push([0, 1.08, ...last, ...a]); solids.push([m[0], G.at(...m) - .2, m[1], Math.atan2(last[1] - a[1], a[0] - last[0]), l / 2, .7, .07]); } } last = a; }
   }
   return out;
 }
