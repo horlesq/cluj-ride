@@ -4,7 +4,7 @@ import json, os, sys, time
 import numpy as np, torch
 from PIL import Image
 from transformers import SegformerForSemanticSegmentation, Owlv2Processor, Owlv2ForObjectDetection
-D = '/w/raw/mly'; R = json.load(open(f'{D}/rect.json')); R = R[:int(sys.argv[1])] if len(sys.argv) > 1 else R; dev = 'cuda'; t0 = time.time()
+D = os.environ.get('WALLS', '/w/raw/mly'); R = json.load(open(f'{D}/rect.json')); R = R[:int(sys.argv[1])] if len(sys.argv) > 1 else R; dev = 'cuda'; t0 = time.time()
 M = SegformerForSemanticSegmentation.from_pretrained('Xpitfire/segformer-finetuned-segments-cmp-facade').to(dev).eval(); mean, std = torch.tensor([.485, .456, .406], device=dev).view(1, 3, 1, 1), torch.tensor([.229, .224, .225], device=dev).view(1, 3, 1, 1)
 OW = os.environ.get('OWL') != '0'
 if OW: P = Owlv2Processor.from_pretrained('google/owlv2-base-patch16-ensemble'); O = Owlv2ForObjectDetection.from_pretrained('google/owlv2-base-patch16-ensemble', torch_dtype=torch.float16).to(dev).eval(); Q = [['a window', 'a balcony', 'a door', 'a shop window', 'an air conditioner']]; tq = P.tokenizer(Q[0], padding='max_length', max_length=16, return_tensors='pt').to(dev)

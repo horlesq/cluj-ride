@@ -1,12 +1,8 @@
 import * as THREE from 'three';
 import { city as lit, NIGHT } from './shading.js';
 
-// Shaders of walls, roofs and photographed facades. Windows, gates and shopfronts are baked Blender models (tools/blender/facades.py)
+// Shaders of walls and roofs. Windows, gates and shopfronts are baked Blender models (tools/blender/facades.py)
 // placed bay by bay in the wall shader, with relief and depth.
-export function photoMaterial(tex) {
-  return lit(new THREE.MeshStandardMaterial({ roughness: .9, shadowSide: THREE.DoubleSide }), { key: 'photo', push: '1.5', emissive: 'totalEmissiveRadiance += diffuseColor.rgb * .13;', uniforms: { tPh: { value: tex.photo } }, vertexHead: 'attribute vec2 fuv; attribute vec4 lay; varying vec2 vF; flat varying float vL;', vertex: 'vF = fuv; vL = lay.x;', head: 'precision highp sampler2DArray; uniform sampler2DArray tPh; varying vec2 vF; flat varying float vL; float gls;', map: 'diffuseColor.rgb = texture( tPh, vec3( vF, vL ) ).rgb; { float l = dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ); gls = 1. - smoothstep( .03, .11, l ); diffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.05 ) ) * 1.16; }', rough: 'roughnessFactor = mix( .9, .2, gls );', normal: '{ float l = dot( diffuseColor.rgb, vec3( .33 ) ); vec2 d = vec2( dFdx( l ), dFdy( l ) ) * exp( - vFogDepth * .03 ) * 1.1; normal = normalize( normal - vec3( d.x, d.y, 0. ) ); }' });
-}
-
 export function roofMaterial(tex) {
   return lit(new THREE.MeshStandardMaterial({ roughness: .85, shadowSide: THREE.DoubleSide }), { key: 'roof', uniforms: { tAlb: { value: tex.surfAlb }, tNor: { value: tex.surfNor } }, vertexHead: 'attribute vec4 rcl; flat varying float vL; varying vec3 vRN, vRC;', vertex: 'vL = rcl.w; vRC = rcl.rgb / 255.; vRN = normal;', head: 'precision highp sampler2DArray; uniform sampler2DArray tAlb, tNor; flat varying float vL; varying vec3 vRN, vRC; vec3 rT, rB, rN;', map: `
 vec3 n0 = normalize( vRN ); rT = n0.y > .995 ? vec3( 1, 0, 0 ) : normalize( vec3( n0.z, 0., - n0.x ) ); rB = cross( n0, rT );
@@ -35,8 +31,8 @@ if ( nb > .5 ) { vec2 dx = dFdx( P ), dy = dFdy( P );
     vec2 s = vec2( 1. / bay, 1. / fh ), gx = dx * s, gy = dy * s, f = fract( u ); gx.y = - gx.y; gy.y = - gy.y;
     ${q.parallax ? `float dist = length( vViewPosition ); if ( dist < 34. ) { vec3 V = normalize( cameraPosition - vCW ); vec2 dir = - vec2( dot( V, Rw ), V.y ) / max( dot( V, Nw ), .3 ) * s; float h0 = 0., d0 = 0., t = 0.; for ( int i = 0; i < 9; i ++ ) { t = float( i ) * .055 - .06; float d = .5 - textureLod( fMsk, vec3( clamp( f.x + dir.x * t, .003, .997 ), 1. - clamp( f.y + dir.y * t, .003, .997 ), lay ), 1.6 ).b; if ( d <= t ) { float lo = h0, hi = t; for ( int j = 0; j < 5; j ++ ) { float m = ( lo + hi ) * .5, e = .5 - textureLod( fMsk, vec3( clamp( f.x + dir.x * m, .003, .997 ), 1. - clamp( f.y + dir.y * m, .003, .997 ), lay ), 1.6 ).b; if ( e <= m ) hi = m; else lo = m; } t = hi; break; } h0 = t; d0 = d; } f = clamp( f + dir * t * smoothstep( 34., 22., dist ), .003, .997 ); }` : ''}
     vec3 uv = vec3( f.x, 1. - f.y, lay ); tile = textureGrad( fAlb, uv, gx, gy ).rgb; tn = textureGrad( fNor, uv, gx, gy ).rgb; msk = textureGrad( fMsk, uv, gx, gy ); } } }
-vec3 pl = texture( tAlb, vec3( P / 3.1 + vA.z, 12. ) ).rgb / .62; float dirt = vnoise( vec2( P.x * .7 + vA.z * 9., P.y * .22 ) ) * .6 + vnoise( P * .33 + vA.z * 5. ) * .4;
-vec3 tint = vColor.rgb * pl * mix( .84, 1.07, dirt ); if ( ! plain ) { tint *= mix( .74, 1., smoothstep( -.3, 1.6, P.y + dirt * .8 ) ); if ( P.y < 0. ) { tint = vec3( .33, .31, .28 ) * pl; msk.r = 1.; } }
+vec2 W0 = vec2( dot( vCW, Rw ), vCW.y ); vec3 pl = texture( tAlb, vec3( W0 / 3.1, 12. ) ).rgb / .62; float dirt = vnoise( vec2( W0.x * .7, W0.y * .22 ) ) * .6 + vnoise( W0 * .33 ) * .4;
+vec3 tint = vColor.rgb * pl * mix( .9, 1.06, dirt ); if ( ! plain ) { tint *= mix( .74, 1., smoothstep( -.3, 1.6, P.y + dirt * .8 ) ); if ( P.y < 0. ) { tint = vec3( .33, .31, .28 ) * pl; msk.r = 1.; } }
 wG = smoothstep( .62, .9, msk.g ); wO = tn.b; diffuseColor.rgb = plain ? tint : tile * mix( vec3( 1. ), tint, msk.r ) * mix( .45, 1., wO );
 if ( wG > 0. ) { float r = h11( bi * 1.3 + flr * 7.1 + vA.z * 3. ); bool shop = ( lay > 7.5 && lay < 10.5 ) || lay == 24.; wE = shop ? wG * smoothstep( .15, .5, r ) * .62 : 0.; if ( shop ) { float q = h11( floor( bi * .34 ) * 5.3 + vA.z * 11. ); vec3 c = diffuseColor.rgb; float g = dot( c, vec3( .3, .5, .2 ) ); c = q < .18 ? mix( vec3( g ), c.grb, .55 ) : q < .38 ? mix( vec3( g ), c, .22 ) * vec3( 1.15, 1.1, 1. ) : q < .55 ? mix( vec3( .46, .43, .38 ), c, .45 ) : q < .7 ? vec3( g ) * vec3( .55, .62, .75 ) + .02 : q < .85 ? mix( vec3( .5, .42, .3 ), c, .35 ) : c; diffuseColor.rgb = mix( diffuseColor.rgb, c, wG ); } diffuseColor.rgb *= mix( 1., shop ? .5 : mix( .1, .42, r * r ), wG ); }
 wN = Rw * ( tn.x - .5 ) * 2. + vec3( 0., ( tn.y - .5 ) * 2., 0. ); float dv = length( vViewPosition ); wN *= mix( 1., .25, smoothstep( 25., 110., dv ) ); wR = mix( clamp( msk.g * 2., .3, 1. ), mix( .07, .3, smoothstep( 20., 120., dv ) ), wG );`,
@@ -70,7 +66,7 @@ function fenceMaterial() { // see-through bars from a small painted picture
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d'); g.clearRect(0, 0, 128, 128); g.fillStyle = '#2c3231'; for (let i = 0; i < 8; i++) g.fillRect(i * 16 + 6, 6, 4, 122); g.fillRect(0, 14, 128, 6); g.fillRect(0, 104, 128, 6); g.fillRect(0, 0, 9, 128); const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
   const m = lit(new THREE.MeshStandardMaterial({ map: t, alphaTest: .35, side: THREE.DoubleSide, roughness: .6, metalness: .3 }), { key: 'fence' }); m.depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: .35 }); return m;
 }
-/** Everything the worker's meshes are drawn with, by the name it gives them. `photo` follows when the street photos are loaded. */
+/** Everything the worker's meshes are drawn with, by the name it gives them. */
 export function tileMaterials(tex, q) {
   const paint = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, transparent: true }), { key: 'mark', after: 'diffuseColor.a = smoothstep( .16, .42, vnoise( vCW.xz * 6. ) * .6 + vnoise( vCW.xz * 1.3 ) * .5 );' }); paint.depthWrite = false;
   return { wall: wallMaterial(tex, q), roof: roofMaterial(tex), terrain: terrain(tex), street: street(tex), fence: fenceMaterial(), paint, rails: lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), { key: 'rail' }),

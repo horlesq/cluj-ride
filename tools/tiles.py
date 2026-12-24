@@ -42,6 +42,10 @@ LAY = json.loads((ROOT / 'raw/mly/layout.json').read_text()) if (ROOT / 'raw/mly
 STOPS = json.loads(gzip.open(ROOT / 'public/data/transit.bin').read())['stops'] if (ROOT / 'public/data/transit.bin').exists() else []
 
 
+FRONTS = json.loads((ROOT / 'raw/pano/fronts.json').read_text())      # every opening of the photographed fronts in the centre (tools/photo_walls.py)
+GLASS = {237823687: 1, 276704406: 1}      # towers with a glass skin: BCR, Technical University
+KIND = {1225022376: 'core'}
+
 def photo_things():
     """Signs, lamps, poles, bins and benches recognised in street photos (tools/mly_features.py): several sightings of the same thing become one."""
     f = ROOT / 'raw/mly/features.json'
@@ -124,7 +128,7 @@ def world():
         for k_, w in J('walls.json').items():
             if k_ in trim: w['eave'] = trim[k_]; w['strong'] = max(w['strong'], 3); w['spread'] = min(w['spread'], 2)
             real.setdefault(order[w['b']], []).append(w)
-    photo = J('photo.json'); colours = {k: '#%02x%02x%02x' % tuple(int(min(235, (c * .55 + sum(v) / 3 * .45 * (1.05, 1., .93)[i]) * (170 + 52 * max(0, 1 - 3.2 * (max(v) - min(v)) / max(v))) / max(60, sum(v) / 3))) for i, c in enumerate(v)) for k, v in J('colours.json').items()}
+    colours = {k: '#%02x%02x%02x' % tuple(int(min(235, (c * .55 + sum(v) / 3 * .45 * (1.05, 1., .93)[i]) * (170 + 52 * max(0, 1 - 3.2 * (max(v) - min(v)) / max(v))) / max(60, sum(v) / 3))) for i, c in enumerate(v)) for k, v in J('colours.json').items()}
     # street photos of the whole city (tools/mly_apply.py): measured heights and wall colours; buildings nobody photographed take the colour of a measured neighbour of their kind
     f = ROOT / 'raw' / 'mly' / 'final.json'; MLY = json.loads(f.read_text()) if f.exists() else {}; colours = {**{k: v['col'] for k, v in MLY.items() if 'col' in v}, **colours}; KC = {}
     for id_, tags, p in B:
@@ -140,6 +144,10 @@ def world():
         if ph_ and s_ != 'photo' and s_ != 'osm height' and (s_ != 'osm storeys' or abs(ph_ - wall) < .35 * wall): s_, wall = 'street photo', ph_
         if sh['kind'] == 'core' and wall > 21 and id_ not in LANDMARKS: sh.update(kind='block', fh=3.0, roof='flat')      # the modernist blocks in the centre
         s_ = 'learned storeys' if s_ == 'guess' and str(id_) in STOREYS and not sh['core'] else s_; src[s_] = src.get(s_, 0) + 1; sh.update(wall=wall, lv=max(1, round((wall - .5) / sh['fh']))); lm = LANDMARKS.get(id_, {})
+        fr = FRONTS.get(str(id_)); g_ = GLASS.get(id_)
+        if fr and 'wh' in fr and not lm.get('flat'): wall = fr['wh']; sh.update(wall=wall)
+        if fr and not lm: sh.update(kind=KIND.get(id_, sh['kind']), lv=max(fr['lv'], 1), fh=round((wall - .4) / max(fr['lv'], 1), 2)) if .55 * wall < fr['lv'] * 3.9 < 1.7 * wall and KIND.get(id_, sh['kind']) != 'block' else None
+        if id_ in KIND: sh.update(kind=KIND[id_], roof='hip', fh=round((wall - .4) / max(1, fr['lv']), 2), lv=fr['lv'])
         if tags['building'] == 'tower_': sh.update(kind='stone', col='#b9b2a6', roof='flat')
         if lm.get('wall'): sh.update(wall=lm['wall'], kind=lm['kind'], roof='flat' if lm.get('flat') else 'hip', lv=max(1, round(lm['wall'] / sh['fh'])))
         if lm.get('kind') == 'stone': sh.update(col='#b9ab90')
@@ -148,16 +156,18 @@ def world():
         rec = dict(id=id_, y=r2(min(ys)), yt=r2(yt), wh=r2(sh['wall']), lv=sh['lv'], fh=sh['fh'], k=sh['kind'], c=colours[str(id_)] if str(id_) in colours and lm.get('kind', 'core') == 'core' else sh['col'] if lm or tags.get('building:colour') else near_colour(sh['kind'], id_, p, sh['col']), rc=sh['rcol'])
         if tags.get('name'): rec['n'] = tags['name']
         if lm.get('nw'): rec['nw'] = 1      # walls without the usual windows: a model brings them
-        if str(id_) in photo and not lm.get('flat') and not lm.get('front_model'): rec['ph'] = photo[str(id_)]
+        if fr and not lm.get('front_model') and not lm.get('nw'): rec['fw'] = [w[:6] for w in fr['w']]; rec.update({k: v for k, v in (('c', fr['c']), ('gc', fr['gc'])) if v}); rec['cc'] = 1
+        if g_: rec['gl'] = 1
+        if id_ == 227338615: rec['rel'] = 1      # the Telephone Palace: a skin of stone blocks at different depths
         ly = LAY.get(str(id_))      # windows, balconies and storeys measured in street photos (tools/fac_apply.py)
-        if ly and 'w' in ly and not lm and sh['kind'] != 'industrial' and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
+        if ly and 'w' in ly and not lm and not (fr and 'wh' in fr) and sh['kind'] != 'industrial' and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
         if ly and ly.get('st'): rec['st'] = ly['st']
         if ly and ly.get('bd') and 'mw' in rec: rec['bd'] = ly['bd']
         if tags.get('addr:housenumber'): rec['hn'] = tags['addr:housenumber'][:6]
         if lm.get('model') or lm.get('hide'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
         elif roof == 'hip':
             tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); rec['t'] = round(tan, 3)
-            jobs.append([rec['t'], not lm.get('hip') and sh['kind'] in ('house', 'core', 'mid', 'church') and seed(id_, 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]])
+            jobs.append([rec['t'], not lm.get('hip') and not fr and sh['kind'] in ('house', 'core', 'mid', 'church') and seed(id_, 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]])
         else: jobs.append(None); rec['f'] = 1 if roof == 'flat' else 2
         recs.append((rec, tags, lm, yt + sh['wall'] + (short / 4 * tan if roof == 'hip' else 0)))
     say('height sources', src); R = C.roofs([j for j in jobs if j]); it = iter(R); roofs = [next(it) if j else None for j in jobs]; say('roofs', len(R))

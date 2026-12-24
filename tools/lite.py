@@ -8,5 +8,4 @@ def strip(n, s):
     o.save(L / f'{n}.webp', quality=86, method=6)
 for n in ('surf_alb', 'surf_nor'): strip(n, 512)
 for n in ('fac_alb', 'fac_nor', 'fac_msk'): strip(n, 256)
-for f in (R / 'tex').glob('photo_*.webp'): Image.open(f).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(L / f.name, quality=80, method=6)
 print('phone textures', sum(f.stat().st_size for f in L.glob('*')) // 1024, 'KB')

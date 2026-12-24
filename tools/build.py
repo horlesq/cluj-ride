@@ -251,7 +251,7 @@ def building_shape(el, tags, poly):
     elif t in PUBLIC:
         lv = (3 if s1 < 0.6 else 4) + (0 if core else int(s2 * 2))
         kind = 'core' if core else 'public'
-    elif t in LOW_FLAT:
+    elif t in LOW_FLAT and not (core and t == 'retail' and area < 700):      # shops of the old town are houses
         lv, fh, kind = 1 + (s1 < 0.3 and t == 'retail'), 5.0 if t in ('industrial', 'warehouse') else 4.0, 'industrial'
     elif t == 'construction':
         lv, kind = 2, 'industrial'

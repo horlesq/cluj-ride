@@ -43,18 +43,17 @@ export class Tiles {
     if (moved || this.failed && performance.now() - this.failed > 4000) {
       if (moved) this.c = [i, j]; this.failed = 0; const [a, b] = this.c, R = this.R, want = []; for (let u = a - R; u <= a + R; u++) for (let v = b - R; v <= b + R; v++) if (this.inside(u, v)) want.push([u, v]); const keep = new Set(want.map((t) => t.join('_')));
       for (const [k, t] of this.live) if (!keep.has(k)) this.remove(k, t); for (const k of this.wait.keys()) if (!keep.has(k)) this.wait.delete(k); this.done = this.done.filter((d) => keep.has(d.id));
-      want.sort((p, q) => Math.hypot((p[0] + .5) * S - x, (p[1] + .5) * S - z) - Math.hypot((q[0] + .5) * S - x, (q[1] + .5) * S - z)); for (const [u, v] of want) { const id = `${u}_${v}`; if (this.live.has(id) || this.wait.has(id)) continue; this.wait.set(id, 1); this.worker(this.turn++ % this.q.workers).postMessage({ id, url: new URL(ver(`data/t/${id}.bin`), document.baseURI).href, size: S, base: this.city.base, ln: this.q.lightPx, sp: this.q.paintPx, photo: this.q.photo, lite: !!this.q.lite, night: NIGHT, xmas: XMAS }); }
+      want.sort((p, q) => Math.hypot((p[0] + .5) * S - x, (p[1] + .5) * S - z) - Math.hypot((q[0] + .5) * S - x, (q[1] + .5) * S - z)); for (const [u, v] of want) { const id = `${u}_${v}`; if (this.live.has(id) || this.wait.has(id)) continue; this.wait.set(id, 1); this.worker(this.turn++ % this.q.workers).postMessage({ id, url: new URL(ver(`data/t/${id}.bin`), document.baseURI).href, size: S, base: this.city.base, ln: this.q.lightPx, sp: this.q.paintPx, lite: !!this.q.lite, night: NIGHT, xmas: XMAS }); }
     }
     if (this.wait.size) this.idle = 0; else if (this.q.lite && this.workers.length && ++this.idle > 90) { for (const w of this.workers) w?.terminate(); this.workers = []; }
     for (let k = 0; k < max && this.done.length; k++) { const d = this.done.shift(); if (this.wait.delete(d.id)) this.add(d); }
   }
   add(d) {
-    const [i, j] = d.id.split('_').map(Number), t = { ...d, i, j, key: d.id, group: new THREE.Group(), photo: [] }, S = this.S, s = 1 / Q; t.group.position.set(...d.O); t.group.scale.setScalar(s); t.group.updateMatrixWorld(true); this.light.put(i, j, d.light); this.paint.put(i, j, d.paint);
-    for (const q of d.geos) { const m = this.mats[q.mat]; if (q.mat === 'photo' && !m) { t.photo.push(q); this.mats.wantPhotos?.(); continue; } this.mesh(t, q, m); }
+    const [i, j] = d.id.split('_').map(Number), t = { ...d, i, j, key: d.id, group: new THREE.Group() }, S = this.S, s = 1 / Q; t.group.position.set(...d.O); t.group.scale.setScalar(s); t.group.updateMatrixWorld(true); this.light.put(i, j, d.light); this.paint.put(i, j, d.paint);
+    for (const q of d.geos) { this.mesh(t, q, this.mats[q.mat]); }
     t.ground = new TileGround(d.O, S, d.h, d.surf, d.decks); this.city.ground.set(i, j, t.ground); this.scene.add(t.group); this.live.set(d.id, t); for (const u of this.use) u.add?.(t); t.geos = t.light = t.paint = null;
   }
   mesh(t, q, m) { const g = geometry(q), o = q.lines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.castShadow = !!q.shadow; o.receiveShadow = !q.lines; if (m.depthMat) o.customDepthMaterial = m.depthMat; o.renderOrder = q.order || 0; o.matrixAutoUpdate = false; o.name = q.mat; t.group.add(o); o.updateMatrixWorld(true); }
-  photosReady() { for (const t of this.live.values()) { for (const q of t.photo) this.mesh(t, q, this.mats.photo); t.photo = []; } }
   remove(k, t) { for (const u of this.use) u.remove?.(t); this.scene.remove(t.group); for (const o of t.group.children) o.geometry.dispose(); this.city.ground.set(t.i, t.j, null); this.live.delete(k); }
 }
 

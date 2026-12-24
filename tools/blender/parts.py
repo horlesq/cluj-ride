@@ -18,6 +18,22 @@ def closed():
     slab(); box((0, -DP + .04, .48), (W, .07, 1.0), PNT, .008); [box((sg * (W / 2 - .035), -DP / 2 + .02, .48), (.07, DP - .06, 1.0), PNT, .008) for sg in (1, -1)]; box((0, -DP + .05, 1.72), (W - .06, .03, 1.42), GLZ, 0); [box((sg * (W / 2 - .04), -DP / 2, 1.72), (.03, DP - .1, 1.42), GLZ, 0) for sg in (1, -1)]
     [box((x, -DP + .04, 1.72), (.07, .06, 1.46), PVC, .005) for x in (-W / 2 + .04, -.75, 0, .75, W / 2 - .04)]; [box((0, -DP + .04, z), (W, .065, .07), PVC, .005) for z in (1.02, 2.44)]; [box((sg * (W / 2 - .04), -DP / 2, z), (.06, DP, .07), PVC, .005) for sg in (1, -1) for z in (1.02, 2.44)]; [box((sg * (W / 2 - .04), -.06, 1.72), (.06, .07, 1.46), PVC, .005) for sg in (1, -1)]; box((0, -DP / 2, 2.52), (W + .06, DP + .06, .06), SLAB, .008); D('balc_closed', ao=.5)
 bars(); solid(); closed()
+# balconies of the old palaces: a stone slab on carved brackets, with an iron railing or stone balusters
+STN = mat('dstone', '#ffffff', .85); PAINTED.add('dstone')
+def palace():
+    box((0, -DP / 2, -.06), (W, DP, .13), STN, .02); box((0, -DP / 2 + .03, -.17), (W - .16, DP - .1, .1), STN, .02)
+    for x in (-W / 2 + .35, -.42, .42, W / 2 - .35): box((x, -.36, -.36), (.17, .7, .3), STN, .05); box((x, -.2, -.6), (.15, .38, .24), STN, .05)
+def iron():
+    palace(); box((0, -DP + .06, .98), (W - .06, .06, .05), BAR, .008); box((0, -DP + .06, .1), (W - .06, .035, .035), BAR, 0); box((0, -DP + .06, .8), (W - .06, .025, .025), BAR, 0)
+    [box((sg * (W / 2 - .05), -DP / 2 + .03, z), (.05, DP - .06, .045), BAR, 0) for sg in (1, -1) for z in (.98, .1)]; [box((-W / 2 + .1 + i * .14, -DP + .06, .54), (.018, .018, .88), BAR, 0) for i in range(21)]; [box((sg * (W / 2 - .05), -.1 - i * .15, .54), (.018, .018, .88), BAR, 0) for sg in (1, -1) for i in range(7)]
+    [ball((-W / 2 + .24 + i * .28, -DP + .06, .5), .055, BAR, (1, .35, 2.2), 1) for i in range(10)]; D('balc_iron', ao=.5)
+def stone():
+    palace(); box((0, -DP + .1, .95), (W, .2, .1), STN, .02); box((0, -DP + .1, .07), (W, .18, .12), STN, .01); [box((x, -DP + .1, .5), (.24, .2, .82), STN, .015) for x in (-W / 2 + .12, 0, W / 2 - .12)]; [box((sg * (W / 2 - .09), -DP / 2 + .1, z), (.17, DP - .2, h), STN, .01) for sg in (1, -1) for z, h in ((.95, .1), (.07, .12))]
+    for i in range(12):
+        x = -W / 2 + .36 + i * .2 + (.06 if i > 5 else 0)
+        tube([(x, -DP + .1, .12), (x, -DP + .1, .9)], .035, STN, 6); ball((x, -DP + .1, .36), .075, STN, (1, 1, 1.7), 1)
+    [tube([(sg * (W / 2 - .09), -.12 - i * .2, .12), (sg * (W / 2 - .09), -.12 - i * .2, .9)], .045, STN, 6) for sg in (1, -1) for i in range(4)]; D('balc_stone', ao=.5)
+iron(); stone()
 box((0, -.75, 2.55), (2.6, 1.5, .14), SLAB, .015); box((0, -1.49, 2.55), (2.64, .04, .2), PNT, .006); [tube([(x, -1.35, .16), (x, -1.35, 2.5)], .045, GRY, 8) for x in (-1.15, 1.15)]; box((0, -.7, .08), (2.6, 1.4, .16), SLAB, .015); box((0, -1.55, .0), (2.6, .36, .1), SLAB, .01); D('canopy', ao=.5)
 me = bpy.data.meshes.new('aw'); bm = bmesh.new(); pr = [(0, 3.0), (-1.15, 2.42), (-1.15, 2.2)]; n = 8
 for i in range(n):
@@ -42,7 +58,7 @@ for o in DONE:
     for x in DONE: x.hide_render = x is not o
     vpbr([o], ao=o['ao'], samples=64, ground=o.name in ('canopy', 'stoop'), smooth=1)
 for o in DONE: o.hide_render = False
-out = list(DONE); LIM = dict(balc_bars=40, balc_solid=40, balc_closed=70, canopy=44, awning=40, ac=24)
+out = list(DONE); LIM = dict(balc_iron=40, balc_stone=45, balc_bars=40, balc_solid=40, balc_closed=70, canopy=44, awning=40, ac=24)
 # far versions are built, not reduced: a few clean boxes
 exported = []
 def far(n, parts):
@@ -50,6 +66,7 @@ def far(n, parts):
     for c, z, m in parts: box(c, z, m, 0)
     done(n + '_far', 'parts', ao=0)
 far('balc_bars', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP + .03, .55), (W, .03, .85), GRY)]); far('balc_solid', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP / 2, .48), (W, DP, 1.0), PNT)]); far('balc_closed', [((0, -DP / 2, .45), (W, DP, 1.1), PNT), ((0, -DP / 2, 1.72), (W - .04, DP - .03, 1.42), GLZ), ((0, -DP / 2, 2.5), (W, DP, .1), PVC)])
+far('balc_iron', [((0, -DP / 2, -.1), (W, DP, .22), STN), ((0, -DP + .06, .55), (W, .03, .8), GRY)]); far('balc_stone', [((0, -DP / 2, -.1), (W, DP, .22), STN), ((0, -DP + .1, .5), (W, .16, 1.0), STN)])
 new = [o for o in DONE if o not in out]
 for o in new:
     for x in DONE: x.hide_render = x is not o
