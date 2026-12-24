@@ -42,7 +42,9 @@ The relief is stretched on purpose (`stretch()` in `tools/build.py`); `city.lift
 | Window and balcony layouts | `tools/fac_layout.py`, `tools/fac_apply.py` | `raw/mly/layout.json` (read by the map build) |
 | Signs, lamps, poles in photos | `tools/mly_features.py` | `raw/mly/features.json` |
 | Sounds | `tools/sounds.py` (sources in `raw/snd`) | `public/snd` |
-| Models | `tools/bl.sh fleet.py`, `parts.py`, `signs.py` | buses, tram, balconies, traffic signs |
+| Models | `tools/bl.sh fleet.py`, `parts.py`, `signs.py`, `market.py` | buses, tram, balconies, traffic signs, Christmas market |
+| St. Michael's | `tools/church.py` (called by `tiles.py`), then `tools/bl.sh st_michael.py` | the church in separate volumes; the model adds windows, portals, caps, turret |
+| Stadiums | `tools/stadium.py` (called by `tiles.py`), then `tools/bl.sh stadium.py` | Cluj Arena and CFR stands as cross-sections swept around the pitch |
 
 ### Matching the real city
 
@@ -77,6 +79,7 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/grass.js`, `birds.js` | grass close to the rider, pigeons on the squares (not on phones) |
 | `src/trees.js`, `world.js`, `models.js` | trees, landmarks, furniture; many copies with two levels of detail |
 | `src/transit.js` | CTP lines on their real routes, stops, displays, departure board |
+| `src/market.js`, `src/gen/market.js` | Christmas market on Piața Unirii, 20 Nov to 6 Jan (`?xmas=1` or `0` to force it) |
 | `src/audio.js` | recorded sounds shaped by speed, ground and surroundings |
 | `src/bike.js`, `physics.js` | riding model with hills and e-bike, collisions (Rapier) |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |

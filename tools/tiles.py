@@ -5,7 +5,7 @@
 # Usage: .venv/bin/python tools/tiles.py [i,j ...]   then: node tools/cook.mjs [i,j ...]
 import os, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent)); from build import *
-import city as C, church, shapely
+import city as C, church, stadium, shapely
 from shapely.strtree import STRtree
 from scipy.spatial import cKDTree
 CAR = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'residential', 'living_street', 'unclassified', 'service', 'motorway', 'trunk', 'trunk_link', 'motorway_link'}
@@ -113,7 +113,7 @@ def world():
         p = B[i][2]; dup = [j for j in tree.query(p) if j in kept and p.intersection(B[j][2]).area > .8 * min(p.area, B[j][2].area)]
         if not dup: kept.add(i)
         elif len(dup) == 1 and p.interiors and not B[dup[0]][2].interiors and Polygon(p.exterior).area > .8 * B[dup[0]][2].area: kept.discard(dup[0]); kept.add(i)   # mapped twice: keep the version with the courtyard
-    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water, areas, bp); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm'); B = church.split(B, ter); bp = [b[2] for b in B]
+    B = [B[i] for i in sorted(kept)]; bp = [b[2] for b in B]; water = [p for k, p in areas if k == 'water' and p.area > 60]; h, level, hb, m = terrain(roads, water, areas, bp); ter, tb = Terrain(h, m), Terrain(hb, m); say('terrain', round(h.min(), 1), 'to', round(h.max(), 1), 'm'); B = church.split(B, ter); stadium.register(LANDMARKS); stadium.export(B); bp = [b[2] for b in B]
     np.save(ROOT / 'build' / 'terrain.npy', h.astype(np.float32))
     for r in roads:
         if r.get('b'): r['b'] = [r2(tb.at(*r['p'][:2])), r2(tb.at(*r['p'][-2:]))]
@@ -150,11 +150,11 @@ def world():
         if lm.get('nw'): rec['nw'] = 1      # walls without the usual windows: a model brings them
         if str(id_) in photo and not lm.get('flat') and not lm.get('front_model'): rec['ph'] = photo[str(id_)]
         ly = LAY.get(str(id_))      # windows, balconies and storeys measured in street photos (tools/fac_apply.py)
-        if ly and 'w' in ly and not lm and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
+        if ly and 'w' in ly and not lm and sh['kind'] != 'industrial' and abs(ly['g0'] + (ly['lv'] - 1) * ly['fh'] - rec['wh']) < 3.2: rec.update(lv=ly['lv'], fh=ly['fh'], g0=ly['g0'], mw=ly['w'])
         if ly and ly.get('st'): rec['st'] = ly['st']
         if ly and ly.get('bd') and 'mw' in rec: rec['bd'] = ly['bd']
         if tags.get('addr:housenumber'): rec['hn'] = tags['addr:housenumber'][:6]
-        if lm.get('model'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
+        if lm.get('model') or lm.get('hide'): rec.update(hide=1, wh=18, k='church', yt=r2(max(ys))); jobs.append(None)
         elif roof == 'hip':
             tan = min(tan, 11 / max(short / 2, 1)) if not lm.get('tan') else tan; s = p.simplify(.35); s = s if s.is_valid and s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else p; e2, h2 = ring_list(s); rec['t'] = round(tan, 3)
             jobs.append([rec['t'], not lm.get('hip') and sh['kind'] in ('house', 'core', 'mid', 'church') and seed(id_, 9) < (.75 if sh['kind'] != 'core' else .5), flat(e2) if Polygon(e2).exterior.is_ccw else flat(e2[::-1]), [flat(x if not Polygon(x).exterior.is_ccw else x[::-1]) for x in h2]])
@@ -213,6 +213,9 @@ def tile_(key):
     for n in mine:
         rec, tags, lm, top = g['recs'][n]; p = bp[n]; rec = dict(rec); ext, holes = ring_list(p); rec.update(o=flat(ext), h=[flat(x) for x in holes]); cx, cz = p.centroid.x, p.centroid.y; L_ = lambda **k: land.append(k)
         for nm, x, z, rot, k, up in lm.get('extra', []): L_(m=nm, x=x, z=z, y=r2(ter.at(x, z) + up if up is not None else rec['yt'] + .1), r=rot, k=k, **({} if up or up is None else dict(c=5.6 if nm == 'st_michael_tower' else 3.9)))
+        if lm.get('hide'):      # drawn by a model that is placed once for several buildings; 2 = not even a wall to bump into
+            if lm['hide'] == 1: rec['ri'] = [0, 0, 0, 0]; rec['e'] = []; out.append(rec)
+            continue
         if lm.get('model'): x, z, dx, dz, L, W = facing(p, lm['front']); L_(m=lm['model'], x=lm['at'][0], z=lm['at'][1], y=r2(rec['yt'] + .6), r=round(math.atan2(dx, dz), 4), k=lm['at'][2]); rec['ri'] = [0, 0, 0, 0]; rec['e'] = []; out.append(rec); continue
         if lm.get('front_model'): x, z, dx, dz, L, W = facing(p, lm['front']); L_(m=lm['front_model'], x=r2(x + dx * (L / 2 - .2)), z=r2(z + dz * (L / 2 - .2)), y=r2(ter.at(x + dx * L / 2, z + dz * L / 2)), r=round(math.atan2(dx, dz), 4), k=round(W / lm['width'], 3) if lm['width'] else 1.0, front=1)
         id_ = rec['id']

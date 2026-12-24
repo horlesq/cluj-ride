@@ -208,7 +208,8 @@ HOUSES = {'house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'vil
 FLATS = {'apartments', 'residential', 'dormitory'}
 PUBLIC = {'university', 'school', 'hospital', 'college', 'public', 'civic', 'government', 'office',
           'commercial', 'hotel', 'kindergarten', 'train_station', 'museum', 'theatre'}
-LOW_FLAT = {'retail', 'industrial', 'warehouse', 'supermarket', 'service', 'sports_hall', 'parking'}
+LOW_FLAT = {'retail', 'industrial', 'warehouse', 'supermarket', 'service', 'sports_hall', 'parking', 'greenhouse', 'manufacture', 'hangar', 'sports_centre', 'storage_tank'}
+HALL_SHOP = {'supermarket', 'wholesale', 'doityourself', 'furniture', 'car', 'mall', 'car_repair', 'trade'}      # often tagged building=yes only
 CHURCH = {'church', 'cathedral', 'chapel', 'synagogue', 'mosque', 'temple', 'religious', 'monastery'}
 
 
@@ -226,6 +227,7 @@ def building_shape(el, tags, poly):
         t = tags.get('building', 'yes')
     area = poly.area
     c = poly.centroid
+    if t == 'yes' and tags.get('tourism') == 'hotel' and area > 350: t = 'hotel'      # no balconies with washing on a hotel
     core = CORE_P.contains(c)
     s1, s2, s3, s4 = (seed(el['id'], k) for k in range(4))
     lv_tag = num(tags.get('building:levels'))
@@ -253,6 +255,8 @@ def building_shape(el, tags, poly):
         lv, fh, kind = 1 + (s1 < 0.3 and t == 'retail'), 5.0 if t in ('industrial', 'warehouse') else 4.0, 'industrial'
     elif t == 'construction':
         lv, kind = 2, 'industrial'
+    elif not core and not tags.get('tourism') and not (lv_tag and lv_tag > 2) and (tags.get('shop') in HALL_SHOP and area > 500 or area > 900 and sum(q.area for q in polys_of(poly.buffer(-9))) > .2 * area):
+        lv, fh, kind = 1, 4.6 if area < 2500 else 6.0 if area < 8000 else 7.5, 'industrial'      # deeper than any block of flats (10-16 m): a hall
     else:  # building=yes and everything else
         if core:
             lv = 2 if area < 90 else (2 if s1 < 0.35 else (3 if s1 < 0.88 else 4))
@@ -362,6 +366,7 @@ LANDMARKS = {
     15427152: dict(wall=16.4, kind='core', extra=[('palace_dome', 78.2, -39.0, 0.3, 1.0, 16.4)]),
     15427153: dict(wall=16.4, kind='core'), 8383426: dict(wall=16.4, kind='core'), 8383117: dict(wall=16.4, kind='core'),
     15410724: dict(wall=15.5, kind='core', extra=[('corner_tower', 11.2, 148.6, 0.35, 1.0, 0)]),                # Continental
+    210654887: dict(wall=18.0, kind='industrial', flat=True), 701237800: dict(wall=22.0, kind='public', flat=True),      # BT Arena, Banca Transilvania
     2717239: dict(wall=21.0, kind='core'), 202393373: dict(wall=21.0, kind='core'),                             # Palatul Sebestyen, National Bank
     3660933: dict(wall=19.0, kind='core'), 202367431: dict(wall=15.8, kind='core'),                             # Palace of Justice, east front of the square
     169044366: dict(wall=24.0, kind='public', flat=True), 171275133: dict(wall=13.0, kind='public', flat=True),   # Cluj Arena, sports hall

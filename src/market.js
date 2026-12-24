@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAT } from './models.js';
 import { NIGHT } from './shading.js';
-import { KEY, at, ROW, TREE, WHEEL, YAW } from './gen/market.js';
+import { KEY, C, at, ROW, TREE, WHEEL, YAW } from './gen/market.js';
 
 /** Christmas market from 20 November to 6 January (?xmas=1 or 0 to see or hide it at other times). */
 export const XMAS = (() => { const q = new URLSearchParams(location.search).get('xmas'); if (q) return q === '1'; const d = new Date(), m = d.getMonth(), n = d.getDate(); return m === 11 || (m === 10 && n >= 20) || (m === 0 && n <= 6); })();
@@ -20,6 +20,8 @@ export class Market {
   }
   remove(t) { if (t.key !== KEY || !this.g) return; this.scene.remove(this.g); this.g.traverse((o) => { if (o.isPoints || o.isLineSegments) o.geometry.dispose(); }); this.cab.geometry.dispose(); this.cab.dispose(); this.g = null; }
   spin(dt) { this.a += dt * .11; this.ring.rotation.z = this.a; const m = this.cab.instanceMatrix.array; for (let i = 0; i < N; i++) { const a = this.a + i / N * Math.PI * 2, o = i * 16; m.fill(0, o, o + 16); m[o] = m[o + 5] = m[o + 10] = m[o + 15] = 1; m[o + 12] = Math.cos(a) * R; m[o + 13] = Math.sin(a) * R; } this.cab.instanceMatrix.needsUpdate = true; }
+  /** metres to the tree or the lane of huts */
+  far(p) { return this.g ? Math.min(Math.hypot(p.x - TREE[0], p.z - TREE[1]), Math.hypot(p.x - WHEEL[0], p.z - WHEEL[1]) + 12, Math.hypot(p.x - C[0], p.z - C[1])) : 1e9; }
   update(dt, p) { if (this.g && Math.hypot(p.x - WHEEL[0], p.z - WHEEL[1]) < 500) this.spin(dt); }
 }
 function dots(size) { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); if (NIGHT) { r.addColorStop(0, 'rgba(255,246,225,1)'); r.addColorStop(.16, 'rgba(255,205,130,.9)'); r.addColorStop(.45, 'rgba(255,160,70,.2)'); r.addColorStop(1, 'rgba(255,140,40,0)'); } else { r.addColorStop(0, '#fff3d8'); r.addColorStop(.7, '#f3cf8e'); r.addColorStop(.8, 'rgba(240,200,130,0)'); r.addColorStop(1, 'rgba(240,200,130,0)'); } g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(c), transparent: true, blending: NIGHT ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, toneMapped: !NIGHT }); }
