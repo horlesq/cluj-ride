@@ -13,6 +13,7 @@ DEF = {
     'wall': ('#f4f2ee', .92, 1, .0), 'trim': ('#f2efe8', .85, .35, .0), 'plinth': ('#b9b4aa', .95, .25, .25), 'stone': ('#cfc7b6', .9, .12, .3),
     'frame_w': ('#ebe8e0', .5, 0, 0), 'frame_b': ('#5b3a26', .55, 0, .5), 'frame_g': ('#3f5145', .5, 0, .2), 'frame_k': ('#2b2d30', .4, 0, 0), 'frame_a': ('#8d9296', .35, 0, 0),
     'wood': ('#5a3a24', .6, 0, .8), 'wood_g': ('#33463c', .6, 0, .6), 'wood_l': ('#8a5f3b', .6, 0, .8), 'iron': ('#1d1e20', .5, 0, 0), 'metal': ('#b9bdbf', .4, 0, .1), 'tin': ('#7c8286', .45, 0, .2),
+    'gate_m': ('#6f7f86', .55, 0, .25), 'skin': ('#5d6d78', .25, 0, .05), 'pane': ('#9fb2ba', .15, 0, 0),
     'dark': ('#15161a', .9, 0, 0), 'room': ('#2b2723', .9, 0, .3), 'roomw': ('#5a4c3c', .9, 0, .3), 'curtain': ('#e6e1d6', .9, 0, .2), 'curtain2': ('#c8b695', .9, 0, .2), 'blind': ('#d9d6cc', .8, 0, 0),
     'goods1': ('#b5533c', .7, 0, .5), 'goods2': ('#c99a4b', .7, 0, .5), 'goods3': ('#55707c', .7, 0, .5), 'goods4': ('#d9d2c4', .7, 0, .5), 'lamp': ('#fff0cf', .5, 0, 0),
     'panel': ('#e9e6df', .93, 1, .15), 'joint': ('#8f8b83', .95, .3, 0), 'clad': ('#e2e4e4', .5, 1, .05), 'door_pvc': ('#6f5a48', .5, 0, .3), 'balc': ('#e2ded4', .85, .5, .2), 'ac': ('#dcdcd6', .5, 0, 0), 'pot': ('#a1502f', .9, 0, .2), 'leaf': ('#4c6b2f', .8, 0, .9), 'flower': ('#c2334a', .8, 0, .9),
@@ -266,6 +267,26 @@ def ch_lancet(W, H, r):
     for i in range(1, 12): box(1.75, 2.2 + i * .62, 3.75, 2.23 + i * .62, -.33, -.3, 'iron', 0)
     glass(o, -.3)
     for i in range(20): y = i * .65; [box(x0 + .01, y + .01, x0 + 1.09, y + .64, -.012, .008, 'stone', .008) for x0 in [(-1.1 + (i % 2) * .55) + k * 1.1 for k in range(7)] if not (x0 + 1.1 > 1.3 and x0 < 4.2 and 1.9 < y < 12)]
+
+# ---- added with the street check of 24 Dec 2026: garage door, glass skin, new flats
+@tile(2.9, 2.7)
+def gr_door(W, H, r):
+    o = rect(.22, -.5, 2.68, 2.2); wall(W, H, [o]); plate(rect(.14, -.5, 2.76, 2.28), -.03, .025, 'tin', [o], .006); box(.22, -.5, 2.68, 2.2, -.14, -.1, 'gate_m', 0)
+    for i in range(16): x = .24 + i * .153; box(x, .06, x + .13, 2.14, -.12, -.075, 'gate_m', .012)
+    box(1.44, .06, 1.46, 2.14, -.1, -.05, 'dark', 0); box(1.3, 1.0, 1.4, 1.12, -.09, -.03, 'metal', .008); box(-.5, 2.5, W + .5, 2.56, -.02, .05, 'stone', .008)
+@tile(3.0, 3.4)
+def md_curtain(W, H, r):
+    o = rect(-.5, -.5, W + .5, H + .5); box(-.5, -.5, W + .5, H + .5, -.5, -.45, 'room', 0); box(-.5, 2.62, W + .5, H + .5, -.08, -.045, 'skin', 0); box(-.5, -.5, W + .5, .28, -.08, -.045, 'skin', 0)
+    for x in (0, 1.5, 3.0): box(x - .025, -.5, x + .025, H + .5, -.05, .05, 'frame_k', .006)
+    for y in (.28, 2.62): box(-.5, y - .02, W + .5, y + .02, -.05, .03, 'frame_k', .005)
+    for i in range(int(r.uniform(6, 12))): box(-.5, 2.6 - .05 * (i + 1), 1.48, 2.6 - .05 * i - .006, -.16, -.14, 'blind', .003)
+    glass(o, -.02)
+@tile(3.3, 2.9)
+def nb_window(W, H, r):
+    o = rect(.72, .32, 2.58, 2.42); wall(W, H, [o]); plate(grow(o, .05), -.02, .03, 'frame_k', [o], .008); casement(o, -.14, 'frame_k', r, 2, 0, 'curtain', 0, .045); box(.72, .26, 2.58, .32, -.02, .07, 'frame_k', .008); box(.74, 1.28, 2.56, 1.31, .02, .045, 'metal', .004); glass(rect(.74, .42, 2.56, 1.28), .035)
+@tile(3.3, 2.9)
+def nb_balcony(W, H, r):
+    o = rect(.1, .08, 3.2, 2.62); wall(W, H, [o]); plate(rect(-.2, -.2, W + .2, H + .2), -.52, -.42, 'wall', [rect(.35, .1, 2.95, 2.4)], 0); casement(rect(.35, .1, 2.95, 2.4), -.45, 'frame_k', r, 3, 0, 'curtain', 0, .05); box(.0, -.02, W, .1, -.45, .1, 'trim', .01)
 
 ORDER = list(T)
 def setup():

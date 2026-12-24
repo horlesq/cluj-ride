@@ -80,27 +80,42 @@ def carve(h, m, water, street, cars):
         if a.any() and ring.any(): w_ = float(np.percentile(h[j, i][ring], 12)) - .75; level[j, i] = np.where(n_, w_, level[j, i]); h[j, i] = np.where(ring, np.maximum(h[j, i], w_ + .45), h[j, i])      # just under its shore, not sunk like a river
     k = np.clip(out / 9, 0, 1); k = np.maximum(k * k * (3 - 2 * k), street); h = np.where(near & ~inside, np.minimum(h, (level + .5) * (1 - k) + h * k), h); s = np.clip(cars * 2 - 1, 0, 1); return np.where(inside, np.minimum(h, level - .3 - np.minimum(edge * .25, 1.4)) * (1 - s) + h * s, h), level, inside & (s < .5)   # a street that is no bridge crosses on solid ground (a culvert)   # only inside the water outline, so paths along the bank stay level
 
-def streets(roads, areas, buildings, water, play, CAR, core):
+def streets(roads, areas, buildings, water, play, CAR, core, bed=None, shopf=()):
     """Street surface polygons by layer: (layer, polygon, height above the terrain)."""
     ln = lambda r: LineString(list(zip(r['p'][::2], r['p'][1::2])))
     side = {'primary': 3.2, 'secondary': 3.0, 'tertiary': 2.6, 'residential': 1.9, 'living_street': 1.6, 'unclassified': 1.8, 'primary_link': 2.2, 'secondary_link': 2.2, 'tertiary_link': 2}
     ok = [r for r in roads if r['t'] != 'tram' and not r.get('b') and r.get('ly', 0) >= 0]
     car = [r for r in ok if r['t'] in CAR]
     cap = lambda r, d: ln(r).buffer(d, cap_style='round' if r['t'] != 'service' else 'flat', join_style='round', quad_segs=4)
-    asph = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] != 'cobble'] + [p for k, p in areas if k == 'asphalt']); cob = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] == 'cobble']).difference(asph); road = asph.union(cob).buffer(0)
-    B = unary_union(buildings).buffer(.02); W = unary_union(water).buffer(1.5)
+    # each side of a street on its own: parking bay, grass strip, pavement (sw, vg, pk from tools/build.py; bit 1 = right-hand side, 2 = left)
+    one = lambda l, d: shapely.make_valid(l.buffer(d, single_sided=True, join_style='mitre', mitre_limit=2)); plain = lambda r: r.get('sw', 3) == 3 and not r.get('vg') and not any((k or 0) > 1 for k in r.get('pk', ())); BAY = {2: 4.3, 3: 4.9}
+    def bays(r): return [one(ln(r), g * (r['w'] / 2 + BAY[k])) for g, k in ((1, r['pk'][0]), (-1, r['pk'][1])) if (k or 0) > 1] if r.get('pk') else []
+    def paved(r):
+        w, d, l = r['w'] / 2, side[r['t']], ln(r)
+        if plain(r): return [cap(r, w + d)]
+        out = []
+        for g, bit in ((1, 1), (-1, 2)):
+            e = w + BAY.get(r.get('pk', (0, 0))[bit - 1] or 0, 0); v = e + (1.9 if r.get('vg', 0) & bit else 0)
+            if r.get('sw', 3) & bit: out.append(one(l, g * (v + d)).difference(one(l, g * v)) if v > e else one(l, g * (e + d)))
+            if v > e: out.append(one(l, g * (e + .3)))
+        return out
+    asph = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] not in ('cobble', 'paving', 'dirt')] + [b for r in car for b in bays(r)] + [p for k, p in areas if k == 'asphalt']); cob = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] in ('cobble', 'paving')]).difference(asph); lane = unary_union([cap(r, r['w'] / 2) for r in car if r['s'] == 'dirt']).difference(unary_union([asph, cob])); road = unary_union([asph, cob, lane]).buffer(0)
+    B = unary_union(buildings).buffer(.02); W = unary_union([unary_union(water).buffer(1.5)] + ([bed.buffer(.35)] if bed is not None and not bed.is_empty else []))
     plaza = unary_union([p for k, p in areas if k in ('plaza', 'square', 'sett')]); setts = unary_union([p for k, p in areas if k == 'sett'] + [cap(r, r['w'] / 2 + .4) for r in ok if r['t'] in ('pedestrian', 'footway') and r['s'] == 'cobble']); green = unary_union([p for k, p in areas if k in ('grass', 'park', 'pitch', 'wood')])
     ped = unary_union([cap(r, r['w'] / 2 + .4) for r in ok if r['t'] == 'pedestrian']); walk = unary_union([cap(r, max(r['w'] / 2, 1.1)) for r in ok if r['t'] in ('footway', 'steps')])
-    pave = unary_union([cap(r, r['w'] / 2 + side[r['t']]) for r in car if r['t'] in side])
+    pave = unary_union([g for r in car if r['t'] in side for g in paved(r)])
     core_pave = core.intersection(unary_union([road, ped, plaza]).buffer(9)).difference(green)      # the old town is paved up to the house walls
     walkway = walk.difference(green.buffer(-2))
+    if shopf:      # in front of shops and in rows of town houses the pavement reaches the wall: narrow strips in between are paved too
+        S_ = unary_union(shopf); near_ = unary_union([road, pave, ped, plaza]); gap = near_.buffer(4.6).intersection(S_.buffer(4.6)).difference(near_).difference(S_); core_pave = unary_union([core_pave, gap.buffer(-.15).buffer(.2).difference(unary_union([p for k, p in areas if k in ('park', 'pitch', 'wood')]))])
+        holes = [q for p in polys(unary_union([near_, core_pave, S_]).buffer(.3)) for r in p.interiors for q in [Polygon(r)] if q.area < 70 and q.distance(S_) < 1.5]; core_pave = unary_union([core_pave, *[q.buffer(.4) for q in holes]]) if holes else core_pave      # no scraps of lawn between paving and walls
     side_ = unary_union([pave, core_pave, walkway]).difference(unary_union([road, W])); sq = unary_union([plaza, ped]).difference(unary_union([road, W, green]))
-    side_ = side_.difference(sq); cyc = unary_union([cap(r, max(r['w'], 1.8) / 2) for r in ok if r['t'] == 'cycleway']).difference(unary_union([road, W])); side_, sq = side_.difference(cyc), sq.difference(cyc)
+    side_ = side_.difference(sq); bike = [(r.get('cg'), r['s'], cap(r, max(r['w'], 1.8) / 2)) for r in ok if r['t'] == 'cycleway']; cyc = unary_union([p for g, _, p in bike if g]).difference(unary_union([road, W])); cya = unary_union([p for g, s, p in bike if not g and s != 'paving']).difference(unary_union([road, W, cyc])); side_ = unary_union([side_, unary_union([p for g, s, p in bike if not g and s == 'paving']).difference(unary_union([road, W]))]); side_, sq = (q.difference(cyc).difference(cya) for q in (side_, sq))      # green in the centre, plain asphalt or slabs elsewhere
     mp = lambda g: shapely.make_valid(unary_union(polys(g))) if polys(g) else Polygon(); clean = lambda g, a=.6: mp(mp(unary_union([p for p in polys(mp(g).buffer(-.04, join_style='mitre').buffer(.04, join_style='mitre')) if p.area > a])).difference(B).intersection(play)); setts = mp(setts)
-    road_c = mp(road.difference(B).intersection(play)); side_, sq, cyc = clean(side_), clean(sq), clean(cyc); st = clean(unary_union([side_, sq]).intersection(setts)); side_, sq = clean(side_.difference(st)), clean(sq.difference(st)); cob = mp(cob.intersection(road_c)); asph = mp(road_c.difference(cob))
-    raised = mp(unary_union([side_, sq, cyc, st])); lip = road_c.buffer(.17, quad_segs=3); kerb = mp(raised.intersection(lip)); side_, sq, cyc, st = (mp(g.difference(lip)) for g in (side_, sq, cyc, st))
+    road_c = mp(road.difference(B).intersection(play)); side_, sq, cyc, cya = clean(side_), clean(sq), clean(cyc), clean(cya); st = clean(unary_union([side_, sq]).intersection(setts)); side_, sq = clean(side_.difference(st)), clean(sq.difference(st)); cob = mp(cob.intersection(road_c)); lane = mp(lane.intersection(road_c)); asph = mp(road_c.difference(unary_union([cob, lane])))
+    raised = mp(unary_union([side_, sq, cyc, cya, st])); lip = road_c.buffer(.17, quad_segs=3); kerb = mp(raised.intersection(lip)); side_, sq, cyc, cya, st = (mp(g.difference(lip)) for g in (side_, sq, cyc, cya, st))
     road_c, raised = MultiPolygon(polys(road_c)), shapely.make_valid(MultiPolygon(polys(raised)))
-    return [(0, asph, .02), (2, cob, .02), (1, side_, .02 + KERB), (5, sq, .02 + KERB), (2, st, .02 + KERB), (3, kerb, .02 + KERB), (4, cyc, .02 + KERB)], road_c, raised
+    return [(0, asph, .02), (2, cob, .02), (8, lane, .02), (1, side_, .02 + KERB), (5, sq, .02 + KERB), (2, st, .02 + KERB), (3, kerb, .02 + KERB), (4, cyc, .02 + KERB), (0, cya, .02 + KERB)], road_c, raised
 
 def pack(path, chunks, meta):
     """Small container: uint32 header length, JSON header, then the arrays (each 4-byte aligned)."""

@@ -1,0 +1,192 @@
+[
+ {
+  "m": "horea",
+  "x": -961.2,
+  "z": -224.1,
+  "r": -2.67,
+  "k": 1,
+  "c": 4.2,
+  "node": 4191210858,
+  "hide": [],
+  "photos": [
+   "935143463721056",
+   "937739756992549",
+   "2821266711518192",
+   "197693942168454"
+  ],
+  "height_m": "about 22 (21.5 modelled): scaled in four photos taken 21, 32, 42 and 53 m away by GPS, lens angle assumed; within about 10 %",
+  "note": "Front = Closca, seen straight on from the north-west (bearing 333 +-10). Camera places are plain GPS. The men stand on three sides of the pillar, not in a row; the other two are only seen from the side."
+ },
+ {
+  "m": "mihai_viteazul",
+  "x": 4.4,
+  "z": -504.4,
+  "r": -1.1,
+  "k": 1,
+  "c": 10.5,
+  "node": 566456037,
+  "hide": [],
+  "photos": [
+   "3922705227860818",
+   "27358960837055559",
+   "2122384311670894",
+   "1609277803519845",
+   "2805357489912214",
+   "151271941033137",
+   "874148516961883"
+  ],
+  "height_m": "11.9 above the street to the cap: platform 2.2, pedestal 4.1, horse and rider 5.6; measured in photos with fitted camera places",
+  "note": "Facing sure (+-3 degrees): pedestal front, front stairs and the map outline agree. Model includes the round platform; three stairs reach 16 m from the middle, so c = 13 leaves them passable. Anything the game puts inside 13 m (trees, benches, lamps) must go. Walls with reliefs at the back were not seen, repeated from the one that was."
+ },
+ {
+  "m": "memorandum",
+  "x": 126.5,
+  "z": 61.5,
+  "r": -2.775,
+  "k": 1,
+  "c": 4.3,
+  "node": 1149841263,
+  "hide": [],
+  "photos": [
+   "1497761095164684",
+   "2002104617063026",
+   "1210186408838457",
+   "959518083746767",
+   "1348741710447386",
+   "26735426752790974",
+   "211466353839569"
+  ],
+  "height_m": "17 above the street to the pillar tops, 18.4 with the bell frame; measured from four fitted cameras, they agree within 0.3",
+  "note": "Axis sure (+-3 degrees), front and back are almost the same: the two pillars stand north-south, the inscriptions look east and west. Place is from the photos, the middle of the map outline is 1.8 m further north. Platform is 13.8 x 8.7 m (long side across the front), wider than c."
+ },
+ {
+  "m": "rezistenta",
+  "x": -411,
+  "z": -204,
+  "r": 1.571,
+  "k": 1,
+  "c": 5,
+  "node": 50065568,
+  "hide": [],
+  "photos": [
+   "1768283104142574",
+   "2166360184206677",
+   "1315348920532834",
+   "1006308171924011",
+   "4387836144765603",
+   "843081465517101",
+   "867200342301402"
+  ],
+  "height_m": "8.4 for the walls, 11.7 with plinth and roof figure; measured from 45 m in photos with fitted camera places",
+  "note": "Facing sure: open side to the east, wall with dark plaques to the street in the north. Place is from the photos, about 8 m EAST of the map outline (its middle is -419, -205.2); uncertain by about 3 m. If a path or building is in the way, use the map place. The back opening is only half seen through trees; the south wall was not seen and is plain."
+ },
+ {
+  "m": "eroii_neamului",
+  "x": -515.1,
+  "z": -454.1,
+  "r": 1.415,
+  "k": 1,
+  "c": 5.2,
+  "node": 276212113,
+  "hide": [
+   276212113
+  ],
+  "photos": [
+   "1343018051038335",
+   "1015249780843561",
+   "2507749192988162",
+   "1020365757175940",
+   "2161529607914417",
+   "1257621902811063",
+   "1150579231461826"
+  ],
+  "height_m": "about 23: chamber 3.5, roof to 12.6, cross to 23; scaled with the 8.5 m map outline, within about 10 %",
+  "note": "Facing sure: lettering above the big stairs in the east, angle from the map outline. Place from the map, because the camera places on the hill are not reliable (they give a spot about 12 m further west)."
+ },
+ {
+  "m": "glorie",
+  "x": 504.6,
+  "z": -273.8,
+  "r": 0.227,
+  "k": 1,
+  "c": 4.1,
+  "node": 6358914963,
+  "hide": [],
+  "photos": [
+   "1557053979348980",
+   "999589975960849",
+   "2049192296020173",
+   "1005584908701502",
+   "1882483062460124",
+   "3207133096126325"
+  ],
+  "height_m": "16.2: plinth 5, pillar to 16.2; measured from two fitted cameras (15.8 and 16.5)",
+  "note": "Front = the hanging figure, in the south; the side is sure, the angle +-12 degrees (long axis 160 to 175)."
+ },
+ {
+  "m": "stalpi",
+  "x": 9.7,
+  "z": 119.4,
+  "r": 0,
+  "k": 1,
+  "c": 0.22,
+  "node": 985682965,
+  "hide": [],
+  "posts": [
+   [
+    13.5,
+    120.5
+   ],
+   [
+    11.4,
+    121.0
+   ],
+   [
+    10.2,
+    119.4
+   ],
+   [
+    10.1,
+    118.6
+   ],
+   [
+    8.1,
+    120.3
+   ],
+   [
+    7.2,
+    118.5
+   ],
+   [
+    7.7,
+    117.5
+   ]
+  ],
+  "photos": [
+   "482669874664369",
+   "1517162155567684",
+   "864269745637345",
+   "1200396471207997"
+  ],
+  "height_m": "3.3 to 4.2 each, roughly: photos give 2.8 to 4.9 depending on the camera height",
+  "note": "No front: the group is laid out in map directions, keep r = 0. c is the radius of ONE pillar; the seven middles are in posts, one post at x, z would stand between them. Number of pillars sure (7), their places +-1.5 m. The two eastern ones are placed from one picture each."
+ },
+ {
+  "m": "water_tower",
+  "x": -342.2,
+  "z": -1510,
+  "r": 0,
+  "k": 1,
+  "c": 5.5,
+  "node": 276473018,
+  "hide": [
+   276473018
+  ],
+  "photos": [
+   "179123467291840",
+   "639959833536096"
+  ],
+  "height_m": "about 37 with the lantern, 32.5 to the roof edge: scaled with the 11.2 m map outline and the horizon in a photo from 99 m; +-3",
+  "note": "Round, no front; the side of the door is NOT known (not visible in any photo), r = 0 is a guess. The foot is hidden behind houses. Only this tower was seen in photos: no pictures of the others, so using the model there (k = outline diameter / 11.2) would be invention."
+ }
+]

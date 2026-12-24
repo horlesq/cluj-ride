@@ -1,0 +1,4765 @@
+{
+ "buildings": {
+  "278314227": {
+   "lv": 1,
+   "c": "#d9cdb8",
+   "rc": "#a0583c",
+   "why": "v1 one storey, red tile hip roof behind a metal fence"
+  },
+  "277782374": {
+   "k": "public",
+   "lv": 2,
+   "fh": 4,
+   "c": "#83878b",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1 v5 Renault showroom, grey metal and glass"
+  },
+  "202406198": {
+   "k": "public",
+   "lv": 2,
+   "fh": 3.6,
+   "c": "#a9afb3",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1 v5 Dacia showroom, glass and grey metal"
+  },
+  "202406200": {
+   "k": "public",
+   "lv": 2,
+   "fh": 3.6,
+   "c": "#7d8287",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v6 Nissan showroom, dark glass"
+  },
+  "278313940": {
+   "c": "#e3cf98",
+   "rc": "#a8452f",
+   "roof": "gable",
+   "why": "v2 yellow house, red gable roof"
+  },
+  "278378605": {
+   "c": "#d79a96",
+   "rc": "#7a4a44",
+   "roof": "gable",
+   "why": "v0 pink house, steep gable roof"
+  },
+  "278378724": {
+   "lv": 1,
+   "c": "#e9e2cc",
+   "rc": "#8a2f33",
+   "roof": "gable",
+   "pitch": 1.4,
+   "why": "v0 v4 small white house with a steep dark red gable roof"
+  },
+  "412812353": {
+   "k": "industrial",
+   "lv": 2,
+   "fh": 3.6,
+   "c": "#2f6fc4",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window",
+    "plain": 1
+   },
+   "why": "v7 v8 blue metal clad hall with offices"
+  },
+  "156605529": {
+   "c": "#eceeec",
+   "bands": "#6cb52d",
+   "why": "v7 Leroy Merlin white with a green band"
+  },
+  "939771012": {
+   "lv": 9,
+   "fh": 3.4,
+   "wh": 31,
+   "c": "#d9b98c",
+   "gc": "#3b3f45",
+   "gch": 13.5,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v7 v8 v9 v10 beige tower with ribbon windows on a black base"
+  },
+  "915749223": {
+   "k": "public",
+   "lv": 1,
+   "fh": 4.4,
+   "c": "#e3e6e4",
+   "bands": "#2f9a4a",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v9 v10 OMV filling station, one storey, green canopy edge"
+  },
+  "1180217174": {
+   "c": "#e9e9e6",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v9 new white flats with long glass balconies"
+  },
+  "596513389": {
+   "c": "#e9e9e6",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v11 new white flats with long glass balconies"
+  },
+  "202407377": {
+   "lv": 1,
+   "c": "#d8cdb9",
+   "rc": "#a5563c",
+   "why": "v10 low houses with red tile roofs"
+  },
+  "1330873552": {
+   "lv": 1,
+   "c": "#d8cdb9",
+   "rc": "#a5563c",
+   "why": "v10 low houses with red tile roofs"
+  },
+  "202407378": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.6,
+   "c": "#454d55",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v10 dark glass office building"
+  },
+  "202406195": {
+   "k": "public",
+   "lv": 2,
+   "fh": 3.6,
+   "wh": 7.5,
+   "c": "#dcdedf",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v11 v12 Mercedes showroom, glass front with white frames"
+  },
+  "277782560": {
+   "k": "public",
+   "lv": 2,
+   "fh": 4,
+   "c": "#c3c8cb",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v12 RMB Inter Auto, glass box with silver bands"
+  },
+  "202406212": {
+   "c": "#7fb0d3",
+   "why": "v14 v12 light blue hall"
+  },
+  "278314226": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.5,
+   "c": "#cfd3d5",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_strip",
+    "alt": "md_curtain",
+    "share": 40,
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v13 modern grey offices with glass and a red panel"
+  },
+  "278314087": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#c9c4b8",
+   "rc": "#54504e",
+   "pitch": 0.8,
+   "why": "v13 one storey with a high dark roof"
+  },
+  "939771018": {
+   "lv": 5,
+   "c": "#dccb9f",
+   "bands": "#8a6a50",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v13 cream block with brown bands, 5 storeys"
+  },
+  "278314449": {
+   "lv": 1,
+   "c": "#d9d2c4",
+   "rc": "#6b4335",
+   "roof": "gable",
+   "pitch": 0.8,
+   "why": "v15 low house with a brown gable roof"
+  },
+  "202406209": {
+   "c": "#dcdedd",
+   "why": "v15 white hall"
+  },
+  "202407403": {
+   "k": "canopy",
+   "c": "#f0a020",
+   "wh": 5.5,
+   "roof": "flat",
+   "why": "v18 v17 Rompetrol filling station canopy with an orange edge"
+  },
+  "202407387": {
+   "k": "public",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#d6d8d8",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v18 Rompetrol shop, flat, one storey"
+  },
+  "202407397": {
+   "k": "public",
+   "lv": 6,
+   "fh": 3.6,
+   "c": "#c4ced4",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v17 v18 office block with light blue ribbon windows and a black tower part"
+  },
+  "278378513": {
+   "lv": 1,
+   "c": "#cbbfa8",
+   "rc": "#b05f45",
+   "pitch": 0.8,
+   "why": "v20 one storey, big red tile roof"
+  },
+  "278378813": {
+   "lv": 1,
+   "fh": 3.2,
+   "c": "#dedacb",
+   "rc": "#a9553b",
+   "why": "v22 one storey, white boards, red tile hip roof"
+  },
+  "278378667": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#e8e6df",
+   "rc": "#8a3a33",
+   "roof": "gable",
+   "pitch": 0.8,
+   "why": "v23 white house, dark red gable roof"
+  },
+  "277782349": {
+   "k": "public",
+   "lv": 5,
+   "fh": 3.5,
+   "c": "#dcc7a0",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v24 v25 v27 Oculens clinic, blue glass front and beige side walls"
+  },
+  "202300302": {
+   "lv": 5,
+   "c": "#d3cec3",
+   "roof": "hip",
+   "rc": "#8c4a38",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "solid"
+   },
+   "why": "v25 brick-red recesses, tile roof, 5 storeys"
+  },
+  "278312226": {
+   "c": "#cfc6b8",
+   "rc": "#5b4a45",
+   "why": "v24"
+  },
+  "278313715": {
+   "c": "#ded9cf",
+   "rc": "#7a4038",
+   "why": "v24"
+  },
+  "278314468": {
+   "k": "house",
+   "lv": 3,
+   "fh": 3,
+   "c": "#e8e6df",
+   "roof": "gable",
+   "rc": "#7a3b33",
+   "look": {
+    "up": "hs_window",
+    "balc": "solid"
+   },
+   "why": "v27 v24 white house, brown-red tile roof, balconies"
+  },
+  "277782404": {
+   "k": "public",
+   "lv": 3,
+   "fh": 3.4,
+   "c": "#d6d2c6",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "nb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v26 modern flat building with the Barrier sign"
+  },
+  "277782648": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.2,
+   "c": "#c98f8a",
+   "gc": "#c98f8a",
+   "gch": 3,
+   "roof": "flat",
+   "bands": "#4a4648",
+   "look": {
+    "up": "pb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v26 v31 pink building with a dark mansard, Tehno Star"
+  },
+  "277782584": {
+   "lv": 4,
+   "fh": 3.3,
+   "c": "#dedcd4",
+   "why": "v26 v31 much lower than 9 storeys, hidden behind nr 171 and 173"
+  },
+  "769109280": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.5,
+   "c": "#7a3541",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "nb_window",
+    "alt": "md_glass",
+    "share": 25,
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v26 dark red office building with a white recessed top floor"
+  },
+  "278313838": {
+   "k": "block",
+   "lv": 3,
+   "c": "#ecebe5",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 40,
+    "gf": "nb_window",
+    "balc": "solid",
+    "plain": 1
+   },
+   "why": "v26 v27 white modern flats"
+  },
+  "278378757": {
+   "c": "#eae8e1",
+   "rc": "#5f4a44",
+   "why": "v27 white house"
+  },
+  "202407404": {
+   "k": "public",
+   "lv": 2,
+   "fh": 4.2,
+   "c": "#ebeae6",
+   "rc": "#5a4a42",
+   "roof": "hip",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "gf": "md_glass",
+    "dormers": 1,
+    "plain": 1
+   },
+   "why": "v28 Ford showroom, white, dark tile roof with dormers, glass ground floor"
+  },
+  "278314326": {
+   "lv": 1,
+   "c": "#ddd3bf",
+   "rc": "#a86a50",
+   "why": "v31 one storey, red tile hip roof"
+  },
+  "277782669": {
+   "k": "canopy",
+   "c": "#c8202c",
+   "wh": 5.5,
+   "roof": "flat",
+   "why": "v29 Lukoil canopy, red edge"
+  },
+  "277782618": {
+   "k": "public",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#e4e4e2",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v29 Lukoil shop, flat"
+  },
+  "277782651": {
+   "k": "canopy",
+   "c": "#2f9e47",
+   "wh": 5.5,
+   "roof": "flat",
+   "why": "v32 v33 MOL filling station canopy, green edge"
+  },
+  "277782609": {
+   "k": "public",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#e2e4e2",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v32 v33 MOL shop"
+  },
+  "1049241380": {
+   "lv": 8,
+   "c": "#dddcd7",
+   "bands": "#b9b7b2",
+   "look": {
+    "up": "nb_window",
+    "alt": "bl_balcony",
+    "share": 50,
+    "gf": "in_shop",
+    "balc": "mixed",
+    "bc": "#cfe0de"
+   },
+   "shops": 1,
+   "why": "v33 v35 white-grey block with Profi on the ground floor, 8 storeys"
+  },
+  "277782454": {
+   "lv": 5,
+   "c": "#e2e0da",
+   "roof": "gable",
+   "rc": "#6b4a42",
+   "why": "v33 lower white blocks with brown pitched roofs behind"
+  },
+  "277782387": {
+   "lv": 8,
+   "c": "#eedbc0",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "solid",
+    "shut": 5,
+    "bc": "#d0b08a"
+   },
+   "why": "v34 cream block C1, 8 storeys, beige balconies"
+  },
+  "278378801": {
+   "lv": 1,
+   "fh": 3.6,
+   "c": "#e9e6de",
+   "rc": "#7d5044",
+   "why": "v34 low white building with a brown tile roof"
+  },
+  "278378791": {
+   "lv": 1,
+   "c": "#d9d3c6",
+   "rc": "#a05a42",
+   "why": "v36 low house, red tile roof"
+  },
+  "278378789": {
+   "lv": 1,
+   "c": "#d5cbb8",
+   "rc": "#7a3f36",
+   "why": "v32 low dark red roof behind the pines"
+  },
+  "277782530": {
+   "k": "public",
+   "lv": 1,
+   "fh": 5,
+   "c": "#e3e5e6",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v37 Toyota showroom, white with a glass front"
+  },
+  "277782688": {
+   "k": "public",
+   "lv": 5,
+   "fh": 3.6,
+   "wh": 18.5,
+   "c": "#3f444b",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v37 v17 v18 Cadoro, dark glass cube, 5 storeys"
+  },
+  "278314510": {
+   "lv": 1,
+   "c": "#d3c6ad",
+   "rc": "#8a5038",
+   "why": "v38 one storey, brown tile roof behind trees"
+  },
+  "202300371": {
+   "lv": 8,
+   "fh": 2.6,
+   "c": "#cbc1ae",
+   "roof": "hip",
+   "rc": "#6b4a44",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed"
+   },
+   "why": "v39 v40 v95 8 storeys and an attic with small gables"
+  },
+  "202300358": {
+   "lv": 8,
+   "fh": 2.7,
+   "c": "#cbc1ae",
+   "roof": "hip",
+   "rc": "#6b4a44",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed"
+   },
+   "why": "v39 v40 same series as OS1"
+  },
+  "202300367": {
+   "lv": 8,
+   "fh": 2.7,
+   "c": "#cdbfa8",
+   "roof": "hip",
+   "rc": "#7a4038",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed"
+   },
+   "why": "v39 v40 v95 same series as OS1"
+  },
+  "155042320": {
+   "lv": 8,
+   "fh": 3.5,
+   "wh": 28.5,
+   "c": "#dfe2e3",
+   "gc": "#7a4338",
+   "gch": 4.6,
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v39 v40 v95 v1070 v1098 Sigma Center: white ribbon front, red-brown base and corner, 8 storeys"
+  },
+  "242578442": {
+   "lv": 6,
+   "fh": 3.5,
+   "c": "#ecebe7",
+   "bands": "#b5323a",
+   "look": {
+    "up": "md_strip",
+    "gf": "md_strip",
+    "plain": 1
+   },
+   "why": "v41 v46 v94 v27 Technical University: white with ribbon windows, red ends, about 6 storeys"
+  },
+  "278311943": {
+   "lv": 1,
+   "c": "#a5453c",
+   "rc": "#b8402f",
+   "roof": "gable",
+   "why": "v42 low red outbuilding with a red tile roof"
+  },
+  "277782446": {
+   "c": "#ebe8e0",
+   "look": {
+    "up": "nb_window",
+    "plain": 1
+   },
+   "why": "v42 modern white flat building"
+  },
+  "278314878": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#d6ccb8",
+   "gc": "#b5b2c2",
+   "gch": 1.1,
+   "rc": "#8d5f45",
+   "roof": "hip",
+   "shops": 0,
+   "look": {
+    "gf": "bl_window"
+   },
+   "why": "v56 one-storey house right at the pavement, rusty sheet roof"
+  },
+  "202300361": {
+   "lv": 2,
+   "fh": 5,
+   "c": "#efeeea",
+   "roof": "flat",
+   "look": {
+    "up": "md_glass",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v91 white university canteen, tall windows between white pillars"
+  },
+  "900721854": {
+   "k": "public",
+   "lv": 2,
+   "fh": 5,
+   "c": "#efeeea",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_glass",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v91 part of the white canteen building"
+  },
+  "202300343": {
+   "k": "public",
+   "lv": 1,
+   "fh": 3.6,
+   "c": "#6fb0a6",
+   "roof": "hip",
+   "rc": "#e4e4e0",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v91 low pavilion with a turquoise eaves board and white pointed roofs"
+  },
+  "278312594": {
+   "lv": 1,
+   "c": "#d2c3aa",
+   "rc": "#84503f",
+   "why": "v92 one storey, red-brown hip roof"
+  },
+  "278313904": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#dda95c",
+   "rc": "#5f3a34",
+   "roof": "hip",
+   "pitch": 1.2,
+   "why": "v92 yellow house, steep dark brown hip roof"
+  },
+  "278312438": {
+   "lv": 1,
+   "c": "#d9cfbf",
+   "rc": "#9a5248",
+   "why": "v92"
+  },
+  "278311736": {
+   "lv": 1,
+   "c": "#d8cbb8",
+   "rc": "#a5503f",
+   "why": "v92 low house, red roof"
+  },
+  "278313438": {
+   "k": "public",
+   "lv": 3,
+   "fh": 3.2,
+   "c": "#c09a86",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "pb_window",
+    "gf": "pb_window",
+    "plain": 1
+   },
+   "why": "v93 v92 flat brown-pink office building"
+  },
+  "278314268": {
+   "lv": 1,
+   "c": "#d9d0c0",
+   "rc": "#a8543c",
+   "why": "v93 low house, red tile roof"
+  },
+  "278312124": {
+   "lv": 1,
+   "fh": 4,
+   "c": "#ebe0c8",
+   "rc": "#a8473c",
+   "roof": "hip",
+   "pitch": 1,
+   "look": {
+    "dormers": 1
+   },
+   "why": "v94 old radio relay building: one storey, high red tile roof with dormers"
+  },
+  "202403524": {
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#ecdba0",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "closed",
+    "bc": "#cf9a84"
+   },
+   "why": "v378 v847 cream-yellow block, pinkish brown balconies, 5 storeys"
+  },
+  "202403497": {
+   "lv": 5,
+   "fh": 2.8,
+   "wh": 14.4,
+   "c": "#e9ecec",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "closed",
+    "bc": "#eba83c"
+   },
+   "why": "v848 v849 v850 white insulated block with orange fields, 5 storeys"
+  },
+  "202300285": {
+   "c": "#efe9dc",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "closed",
+    "bc": "#e2a274"
+   },
+   "why": "v378 white block with peach balconies"
+  },
+  "202300326": {
+   "k": "block",
+   "lv": 5,
+   "c": "#ecdcb4",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "closed",
+    "bc": "#dfa07c"
+   },
+   "why": "v378 cream block with peach balconies"
+  },
+  "215570082": {
+   "k": "church",
+   "c": "#dcdcd9",
+   "why": "v378 church, light grey walls, not flats"
+  },
+  "202300288": {
+   "lv": 5,
+   "fh": 2.8,
+   "wh": 14.4,
+   "why": "v848 v850 5 storeys"
+  },
+  "202300279": {
+   "c": "#b98f7a",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window"
+   },
+   "why": "v848 brown block"
+  },
+  "225526922": {
+   "lv": 5,
+   "c": "#edece6",
+   "shops": 1,
+   "look": {
+    "up": "nb_window",
+    "alt": "bl_balcony",
+    "share": 45,
+    "gf": "in_shop",
+    "balc": "solid",
+    "bc": "#edece6",
+    "plain": 1
+   },
+   "why": "v853 v854 white modern flats, shops below, set-back top floor"
+  },
+  "225526914": {
+   "k": "public",
+   "lv": 3,
+   "fh": 3.4,
+   "c": "#c0393f",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v2322 v854 red medical centre, 3 storeys"
+  },
+  "202300340": {
+   "lv": 5,
+   "c": "#e6e2d8",
+   "roof": "hip",
+   "rc": "#6b4038",
+   "why": "v853 white block with a big brown hip roof"
+  },
+  "202300347": {
+   "c": "#dccfae",
+   "rc": "#9c3a3a",
+   "roof": "gable",
+   "why": "v853 cream house with a red gable roof"
+  },
+  "202300360": {
+   "c": "#e0d4b2",
+   "rc": "#5f4640",
+   "why": "v853 cream house, brown hip roof"
+  },
+  "202300269": {
+   "k": "church",
+   "c": "#e6e4de",
+   "rc": "#7d8184",
+   "why": "v852 church with a thin pointed spire"
+  },
+  "582329607": {
+   "k": "canopy",
+   "c": "#c8202c",
+   "wh": 5.5,
+   "roof": "flat",
+   "why": "v854 v855 filling station canopy, red"
+  },
+  "582329608": {
+   "k": "public",
+   "lv": 1,
+   "fh": 4,
+   "c": "#d9d9d6",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v854 filling station shop, one storey"
+  },
+  "131744637": {
+   "lv": 10,
+   "c": "#efe1c4",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed",
+    "bc": "#d27a60"
+   },
+   "shops": 1,
+   "why": "v860 v857 cream insulated tower block, salmon balconies"
+  },
+  "131744639": {
+   "lv": 10,
+   "c": "#f0dcae",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed",
+    "bc": "#d88a6c"
+   },
+   "shops": 1,
+   "why": "v860 v832 cream-yellow insulated tower block, salmon balconies"
+  },
+  "131744638": {
+   "lv": 10,
+   "c": "#f0dcae",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed",
+    "bc": "#d88a6c"
+   },
+   "shops": 1,
+   "why": "v860 v832 cream-yellow insulated tower block, salmon balconies"
+  },
+  "241498360": {
+   "lv": 11,
+   "c": "#e8e6de",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#8fb5b8"
+   },
+   "why": "v858 v859 v857 white tower block, teal glazed bays, red-brown end walls, 11 storeys"
+  },
+  "241498361": {
+   "lv": 11,
+   "c": "#e8e6de",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#8fb5b8"
+   },
+   "why": "v859 same series, the second tower behind nr 21"
+  },
+  "241498362": {
+   "lv": 11,
+   "c": "#e8e6de",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#8fb5b8"
+   },
+   "why": "v861 same series"
+  },
+  "276704030": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.4,
+   "c": "#a8343c",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "up": "pb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v857 v856 red hotel, 4 storeys"
+  },
+  "922414822": {
+   "k": "public",
+   "lv": 5,
+   "fh": 3.5,
+   "c": "#aeb4b8",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "up": "md_strip",
+    "alt": "md_curtain",
+    "share": 35,
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v862 v861 Top Casa: grey metal and glass, 5 storeys"
+  },
+  "190820498": {
+   "c": "#93d0ba",
+   "roof": "gable",
+   "rc": "#a03a32",
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window"
+   },
+   "why": "v859 v861 mint green student hostel with a red roof"
+  },
+  "190820496": {
+   "c": "#a5402f",
+   "roof": "gable",
+   "rc": "#8c3a30",
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window"
+   },
+   "why": "v862 v863 v869 dark red student hostel with a gable roof"
+  },
+  "202300287": {
+   "lv": 8,
+   "fh": 2.8,
+   "c": "#e2ac9a",
+   "roof": "gable",
+   "rc": "#6b5048",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed",
+    "bc": "#a84c3c"
+   },
+   "why": "v864 v870 pink and brick red block, steep gable attic, 8 storeys"
+  },
+  "202300289": {
+   "c": "#cbc1ae",
+   "roof": "hip",
+   "rc": "#6b4a44",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "in_shop",
+    "balc": "mixed"
+   },
+   "why": "v870 v871 same series as OS1"
+  },
+  "276703755": {
+   "c": "#c98a6a",
+   "shops": 1,
+   "look": {
+    "gf": "in_shop"
+   },
+   "why": "v864 low row of shops with a terracotta fascia"
+  },
+  "202300395": {
+   "c": "#d0cabe",
+   "roof": "hip",
+   "rc": "#7a4138",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "dormers": 1
+   },
+   "why": "v867 v869 5 storeys with a mansard attic, brown-red tiles"
+  },
+  "202300294": {
+   "c": "#d6d1c6",
+   "roof": "hip",
+   "rc": "#7a4138",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "dormers": 1
+   },
+   "why": "v868 same series as nr 13, attic with arches"
+  },
+  "202406211": {
+   "k": "public",
+   "lv": 2,
+   "fh": 3.8,
+   "c": "#66757f",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1069 v17 Skoda showroom, blue-grey glass"
+  },
+  "202406210": {
+   "k": "public",
+   "roof": "flat",
+   "c": "#d8d8d4",
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1069 white building with window bands"
+  },
+  "276703621": {
+   "c": "#e8e6df",
+   "rc": "#4f4a48",
+   "why": "v1088 white house, dark roof"
+  },
+  "276703631": {
+   "lv": 2,
+   "rc": "#a5503c",
+   "why": "v1087 lower house, red tile roof"
+  },
+  "276704783": {
+   "lv": 3,
+   "c": "#e3d9d0",
+   "roof": "gable",
+   "rc": "#7a4a3c",
+   "look": {
+    "up": "hs_window",
+    "gf": "hs_window",
+    "balc": "solid"
+   },
+   "why": "v1090 light house with a brown gable roof"
+  },
+  "276704719": {
+   "k": "mid",
+   "lv": 3,
+   "fh": 3,
+   "c": "#e6e2d3",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "bl_window",
+    "balc": "solid",
+    "bc": "#e6e2d3",
+    "plain": 1
+   },
+   "why": "v1091 white modern villa, rounded balconies, set-back top floor"
+  },
+  "276704024": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.3,
+   "c": "#dccfb0",
+   "roof": "hip",
+   "rc": "#2f5c46",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "dormers": 1,
+    "plain": 1
+   },
+   "why": "v1092 v1093 Quantic Lab: green glass front, green mansard roof, 4 storeys"
+  },
+  "276704044": {
+   "lv": 2,
+   "c": "#e6e2d7",
+   "roof": "gable",
+   "rc": "#5f4440",
+   "pitch": 1.1,
+   "why": "v1093 white house, steep brown tile roof"
+  },
+  "276704828": {
+   "c": "#eec67a",
+   "roof": "gable",
+   "rc": "#8a4f3a",
+   "look": {
+    "balc": "solid",
+    "bc": "#e3bb70"
+   },
+   "why": "v1093 yellow villa with a deep balcony and brown roof"
+  },
+  "1319116385": {
+   "c": "#dccdb0",
+   "roof": "gable",
+   "rc": "#6b5548",
+   "look": {
+    "up": "hs_window",
+    "alt": "md_glass",
+    "share": 30,
+    "gf": "hs_window"
+   },
+   "why": "v1094 beige house, brown pitched roof, glass corner"
+  },
+  "276703973": {
+   "lv": 1,
+   "c": "#cda978",
+   "rc": "#b0563c",
+   "why": "v1094 one storey, red tile hip roof"
+  },
+  "276704578": {
+   "k": "block",
+   "lv": 4,
+   "c": "#ebe8e0",
+   "bands": "#4a4a4c",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "bl_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "solid",
+    "plain": 1
+   },
+   "why": "v1095 white flats with dark grey fields, 4 storeys"
+  },
+  "276703927": {
+   "k": "mid",
+   "lv": 2,
+   "c": "#5d6166",
+   "roof": "gable",
+   "rc": "#7d8184",
+   "look": {
+    "up": "md_glass",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v1095 dark grey metal and glass building"
+  },
+  "276704704": {
+   "lv": 1,
+   "c": "#d9c795",
+   "rc": "#5a5a5c",
+   "why": "v1095 low house, dark grey hip roof"
+  },
+  "276704295": {
+   "c": "#cf9488",
+   "rc": "#a5503f",
+   "why": "v1095 pink-red house, red tile roof"
+  },
+  "276703715": {
+   "k": "public",
+   "lv": 5,
+   "fh": 3.3,
+   "c": "#53a892",
+   "roof": "flat",
+   "look": {
+    "up": "pb_window",
+    "alt": "md_strip",
+    "share": 30,
+    "gf": "pb_window",
+    "plain": 1
+   },
+   "why": "v1096 v1097 Hiperdia, teal green building of 5 storeys"
+  },
+  "276704408": {
+   "c": "#e8e4dc",
+   "roof": "flat",
+   "k": "mid",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v1096 white modern building, flat"
+  },
+  "810458890": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#d8aa70",
+   "roof": "gable",
+   "rc": "#7a5040",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "bars"
+   },
+   "why": "v1206 v1207 orange-beige block with balconies and a brown gable roof"
+  },
+  "278312324": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.3,
+   "c": "#565a5e",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "pb_window",
+    "alt": "nb_window",
+    "share": 40,
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1206 v1207 dark slate office building with a white frame"
+  },
+  "3698061": {
+   "k": "house",
+   "lv": 2,
+   "c": "#a03c34",
+   "roof": "gable",
+   "rc": "#5f453c",
+   "why": "v1207 dark red house, brown roof"
+  },
+  "342279311": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3.1,
+   "wh": 13.5,
+   "c": "#dedcd4",
+   "roof": "gable",
+   "rc": "#7a2f33",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "bars",
+    "plain": 1
+   },
+   "why": "v1251 light block, dark red attic and roof, 4 storeys"
+  },
+  "342282001": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3.1,
+   "c": "#dedcd4",
+   "roof": "gable",
+   "rc": "#7a2f33",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "bars",
+    "plain": 1
+   },
+   "why": "v1251 same row as nr 2"
+  },
+  "818682836": {
+   "k": "block",
+   "lv": 6,
+   "fh": 3,
+   "c": "#d8d5cf",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v1251 v1252 modern flats in light stone and dark grey, about 6 storeys"
+  },
+  "278311949": {
+   "c": "#dcc48c",
+   "why": "v1253 yellow-beige hall"
+  },
+  "278312257": {
+   "k": "mid",
+   "lv": 3,
+   "c": "#dcc0b2",
+   "rc": "#8e3a48",
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v1252 v1253 v1251 pinkish building with terraces and a big maroon tile roof"
+  },
+  "278312099": {
+   "c": "#d9cebc",
+   "rc": "#8e3a48",
+   "why": "v1252 big maroon tile roof"
+  },
+  "278314022": {
+   "k": "block",
+   "lv": 5,
+   "c": "#e2dcd0",
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 20,
+    "gf": "in_shop",
+    "balc": "bars",
+    "bc": "#8a3a35",
+    "plain": 1
+   },
+   "why": "v1253 v1254 white block with pink window fields, pharmacy below, 5 storeys"
+  },
+  "278311178": {
+   "k": "public",
+   "lv": 3,
+   "c": "#4c4e50",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1254 dark grey office building with glass"
+  },
+  "278311500": {
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#ead9a6",
+   "look": {
+    "up": "md_glass",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1254 cream-yellow building with brown glass bays"
+  },
+  "278311520": {
+   "k": "block",
+   "lv": 8,
+   "fh": 3,
+   "c": "#e0dbd2",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 65,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#4b4244",
+    "plain": 1
+   },
+   "why": "v1255 v1256 v1259 v1260 modern flats, long dark brown balconies, red frame, 8 storeys"
+  },
+  "278312468": {
+   "k": "block",
+   "lv": 8,
+   "fh": 3,
+   "c": "#e0dbd2",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 65,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#5a4c48",
+    "plain": 1
+   },
+   "why": "v1258 same series as nr 37"
+  },
+  "548516119": {
+   "c": "#5a5b60",
+   "bands": "#efeeeb",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 70,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#efeeeb",
+    "plain": 1
+   },
+   "why": "v1258 modern block, long white balcony bands on dark walls, red accents, 9 storeys"
+  },
+  "689748854": {
+   "c": "#dedcd8",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 60,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#efeeeb",
+    "plain": 1
+   },
+   "why": "v1258 same estate, white bands"
+  },
+  "278311827": {
+   "lv": 7,
+   "c": "#d5d3cf",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 60,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#6a6460",
+    "plain": 1
+   },
+   "why": "v1258 same estate, dark balconies"
+  },
+  "808150517": {
+   "lv": 6,
+   "fh": 3,
+   "c": "#efefed",
+   "gc": "#54565a",
+   "gch": 3.2,
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 20,
+    "gf": "md_glass",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v1256 v1259 white modern flats, dark ground floor, 6 storeys"
+  },
+  "808148728": {
+   "k": "public",
+   "lv": 2,
+   "fh": 4.4,
+   "wh": 9,
+   "c": "#e9e8e3",
+   "roof": "gable",
+   "rc": "#a9adb0",
+   "pitch": 0.35,
+   "shops": 0,
+   "look": {
+    "up": "pb_window",
+    "gf": "pb_window",
+    "plain": 1
+   },
+   "why": "v1259 v1260 v1261 modern white hall church, light metal roof, no tower"
+  },
+  "278311547": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.7,
+   "c": "#a9acaf",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_curtain",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1257 grey office building with a big glass front"
+  },
+  "278311529": {
+   "k": "block",
+   "lv": 5,
+   "fh": 3,
+   "c": "#cbbd9f",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v1260 beige flat block, bay windows, 5 storeys"
+  },
+  "810458892": {
+   "lv": 5,
+   "c": "#dcd9d1",
+   "roof": "hip",
+   "rc": "#4a4a4c",
+   "look": {
+    "up": "nb_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#dcd9d1"
+   },
+   "why": "v1261 v1262 light grey block, dark roof with dormers, 5 storeys"
+  },
+  "278312542": {
+   "k": "block",
+   "lv": 4,
+   "c": "#edece8",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v1261 white flat block with brown window fields, 4 storeys"
+  },
+  "810452805": {
+   "k": "block",
+   "lv": 4,
+   "c": "#dac88f",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "gf": "nb_window"
+   },
+   "why": "v1262 yellow-beige flat block, 4 storeys"
+  },
+  "810453870": {
+   "lv": 5,
+   "c": "#e4d8b8",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 45,
+    "gf": "bl_window",
+    "balc": "bars",
+    "plain": 1
+   },
+   "why": "v1263 cream block with balconies and a dark set-back top floor"
+  },
+  "810453869": {
+   "c": "#ece6ce",
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window",
+    "balc": "none",
+    "plain": 1
+   },
+   "why": "v1264 v1265 cream block, dark roof edge"
+  },
+  "278312524": {
+   "c": "#80504e",
+   "roof": "gable",
+   "rc": "#5f5a5a",
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window"
+   },
+   "why": "v1266 dark red-brown walls, light gables, 4 storeys"
+  },
+  "482712387": {
+   "roof": "flat",
+   "lv": 4,
+   "why": "v1263 flat roof, 4 storeys"
+  },
+  "278378760": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#dcd67c",
+   "rc": "#7a4a44",
+   "why": "v1619 lime yellow one-storey house, brown hip roof"
+  },
+  "278378692": {
+   "lv": 1,
+   "c": "#ddc588",
+   "rc": "#7f4a42",
+   "why": "v1619"
+  },
+  "278378498": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#ddd07c",
+   "rc": "#6b4f45",
+   "why": "v1622 yellow-green house behind a stone and iron fence"
+  },
+  "278378482": {
+   "k": "industrial",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#dededa",
+   "roof": "gable",
+   "rc": "#b0b3b3",
+   "pitch": 0.2,
+   "why": "v1623 long low white warehouse"
+  },
+  "278378805": {
+   "lv": 1,
+   "c": "#5f4538",
+   "rc": "#6b5046",
+   "roof": "gable",
+   "why": "v1625 dark timber building with an old tile roof"
+  },
+  "202300408": {
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#f4cf5c",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#d59b5e"
+   },
+   "why": "v1740 bright yellow insulated block, orange-brown balconies, 5 storeys"
+  },
+  "202300364": {
+   "lv": 4,
+   "c": "#e6a893",
+   "roof": "hip",
+   "rc": "#b23a33",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "dormers": 1
+   },
+   "why": "v1741 salmon block, bright red roof with skylights"
+  },
+  "306004371": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3,
+   "c": "#b3533e",
+   "roof": "gable",
+   "rc": "#5f4038",
+   "look": {
+    "up": "bl_window",
+    "gf": "bl_window",
+    "plain": 1
+   },
+   "why": "v1742 terracotta block with a brown gable roof, 4 storeys"
+  },
+  "306004369": {
+   "c": "#dba9a0",
+   "roof": "gable",
+   "rc": "#9c4a40",
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v1742 pink house, red roof"
+  },
+  "278782701": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.3,
+   "c": "#efefee",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v1742 v1741 ArtSoft: white modern office building with ribbon windows"
+  },
+  "278782958": {
+   "c": "#f0dfb4",
+   "rc": "#5f4238",
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 35,
+    "gf": "hs_window",
+    "balc": "iron"
+   },
+   "why": "v1743 cream-yellow guest house, dark brown roof, iron balconies"
+  },
+  "278782887": {
+   "c": "#eceae4",
+   "roof": "gable",
+   "rc": "#8a5540",
+   "pitch": 0.9,
+   "why": "v1744 white house, big brown tile roof"
+  },
+  "278783045": {
+   "lv": 2,
+   "c": "#d8ccb8",
+   "rc": "#7a4f44",
+   "why": "v1744 two storeys, brown roof"
+  },
+  "278782865": {
+   "lv": 2,
+   "c": "#d9b974",
+   "rc": "#a5503c",
+   "why": "v1744 yellow house, red tile roof"
+  },
+  "278783074": {
+   "k": "house",
+   "lv": 2,
+   "c": "#dfe0e0",
+   "roof": "gable",
+   "rc": "#6b4a40",
+   "pitch": 1,
+   "why": "v1745 light grey gable house, steep brown roof"
+  },
+  "278782716": {
+   "k": "house",
+   "lv": 2,
+   "c": "#e2bd7c",
+   "roof": "gable",
+   "rc": "#a85f3e",
+   "why": "v1745 yellow-beige gable house, orange-brown roof"
+  },
+  "278782934": {
+   "lv": 3,
+   "c": "#efeee9",
+   "roof": "hip",
+   "rc": "#565a5e",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 50,
+    "gf": "bl_window",
+    "balc": "bars",
+    "bc": "#a04038",
+    "dormers": 1
+   },
+   "why": "v1745 v1746 big white villa block, long balconies with red railings, dark grey roof with dormers"
+  },
+  "278782750": {
+   "lv": 1,
+   "c": "#e4d08a",
+   "rc": "#80766a",
+   "pitch": 0.9,
+   "why": "v1746 v1747 one storey with an attic, old grey-brown tile roof"
+  },
+  "278782970": {
+   "lv": 1,
+   "rc": "#a5483c",
+   "why": "v1747 red roof"
+  },
+  "278782898": {
+   "lv": 1,
+   "c": "#dac28e",
+   "roof": "gable",
+   "rc": "#5a4a44",
+   "why": "v1746 low beige house, dark gable roof"
+  },
+  "278782964": {
+   "lv": 1,
+   "c": "#e2c266",
+   "rc": "#6b5a50",
+   "why": "v1746 low yellow house"
+  },
+  "278783044": {
+   "lv": 2,
+   "rc": "#b0503e",
+   "why": "v1748 red roof above the bushes, lower"
+  },
+  "278378582": {
+   "lv": 2,
+   "fh": 3.2,
+   "c": "#e4deca",
+   "rc": "#b0403a",
+   "why": "v1749 cream house, bright red roof"
+  },
+  "278378651": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#eceeee",
+   "roof": "gable",
+   "rc": "#565a5e",
+   "pitch": 0.9,
+   "why": "v1750 white house, large dark grey roof"
+  },
+  "278378660": {
+   "lv": 1,
+   "rc": "#bf605a",
+   "pitch": 0.9,
+   "why": "v1750 pinkish red roof"
+  },
+  "278782717": {
+   "lv": 2,
+   "c": "#e4c456",
+   "rc": "#8a3a35",
+   "roof": "hip",
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 35,
+    "gf": "hs_window",
+    "balc": "solid",
+    "bc": "#e4c456"
+   },
+   "why": "v1750 bright yellow house, brown-red roof, balconies"
+  },
+  "278782956": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#e79c72",
+   "roof": "gable",
+   "rc": "#b53f38",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "bars"
+   },
+   "why": "v1750 v1751 v1752 orange block, red gable roof, 4 storeys"
+  },
+  "278783029": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "wh": 12,
+   "c": "#ebdcb8",
+   "roof": "gable",
+   "rc": "#b53f38",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "bars"
+   },
+   "why": "v1751 v1752 cream block with orange fields, red gable roof, 4 storeys"
+  },
+  "278378774": {
+   "lv": 2,
+   "c": "#dfcfa8",
+   "roof": "gable",
+   "rc": "#6b5a50",
+   "pitch": 0.8,
+   "why": "v1751 cream house, dark brown gable roof"
+  },
+  "278378811": {
+   "c": "#e3dbc2",
+   "roof": "gable",
+   "rc": "#a5483c",
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v1752 cream house, red tile gables"
+  },
+  "278782811": {
+   "lv": 2,
+   "c": "#e6e0d0",
+   "roof": "gable",
+   "rc": "#6f6a66",
+   "why": "v1752 one of the cream two-storey houses with grey roofs"
+  },
+  "278782856": {
+   "k": "house",
+   "lv": 2,
+   "c": "#e6e0d0",
+   "roof": "gable",
+   "rc": "#6f6a66",
+   "why": "v1752 one of the cream two-storey houses with grey roofs"
+  },
+  "278378661": {
+   "c": "#dfd4b8",
+   "roof": "gable",
+   "rc": "#5f4a44",
+   "pitch": 0.9,
+   "why": "v1753 cream house, steep brown roof"
+  },
+  "1192240833": {
+   "c": "#f0efec",
+   "rc": "#8a6a58",
+   "why": "v1753 white villa, light brown hip roof"
+  },
+  "278378722": {
+   "lv": 1,
+   "fh": 3.2,
+   "c": "#b6aa80",
+   "rc": "#8a5a4c",
+   "why": "v1754 one storey, olive-beige, brown tile roof"
+  },
+  "278378831": {
+   "lv": 1,
+   "c": "#d8c49a",
+   "rc": "#b0564a",
+   "why": "v1754 low house, red roof"
+  },
+  "958754477": {
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#dfd2b8",
+   "roof": "gable",
+   "rc": "#b04a3c",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "solid",
+    "bc": "#dfd2b8"
+   },
+   "why": "v1754 beige block with red tile gable roofs, 5 storeys"
+  },
+  "958754474": {
+   "roof": "gable",
+   "rc": "#6b5850",
+   "why": "v1755 brown pitched roof above the trees"
+  },
+  "278378715": {
+   "c": "#b9ae9c",
+   "roof": "gable",
+   "rc": "#6b5248",
+   "lv": 2,
+   "why": "v1755 grey-beige house, brown gable roof"
+  },
+  "278378539": {
+   "lv": 2,
+   "c": "#e2c06a",
+   "roof": "gable",
+   "rc": "#b55a3c",
+   "why": "v1755 yellow house, orange-red gable roof"
+  },
+  "278378435": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#e2c478",
+   "roof": "gable",
+   "rc": "#b06038",
+   "pitch": 0.9,
+   "look": {
+    "dormers": 1
+   },
+   "why": "v1756 yellow house, orange tile roof with a dormer"
+  },
+  "1192240819": {
+   "k": "block",
+   "lv": 3,
+   "c": "#eceeee",
+   "roof": "gable",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#c9cdd1",
+    "plain": 1
+   },
+   "why": "v5256 v1756 v1757 white modern flats, dark grey pitched roofs, behind the hedge",
+   "rc": "#5f6266"
+  },
+  "1192240820": {
+   "k": "block",
+   "lv": 3,
+   "c": "#eceeee",
+   "roof": "gable",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#c9cdd1",
+    "plain": 1
+   },
+   "why": "v5256 v1756 same series",
+   "rc": "#5f6266"
+  },
+  "278378704": {
+   "c": "#eceae4",
+   "rc": "#5a5552",
+   "why": "v1757 white house, grey roof"
+  },
+  "964520792": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3,
+   "c": "#d8b078",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 40,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v1758 tan modern flats with balconies, 4 storeys, flat roof"
+  },
+  "964520783": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3,
+   "c": "#d8b078",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 40,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v1758 same row"
+  },
+  "323692284": {
+   "c": "#eae8e1",
+   "roof": "gable",
+   "rc": "#a55a45",
+   "why": "v1758 v1759 white house, red-brown tile roof"
+  },
+  "964520808": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3,
+   "c": "#e6e8e8",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#3f444c",
+    "plain": 1
+   },
+   "why": "v1762 white-grey modern flats, dark balcony railings, 4 storeys"
+  },
+  "964520810": {
+   "k": "block",
+   "lv": 4,
+   "fh": 3,
+   "c": "#e6e8e8",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#3f444c",
+    "plain": 1
+   },
+   "why": "v1762 same row"
+  },
+  "278378526": {
+   "lv": 2,
+   "fh": 3.2,
+   "c": "#f0f0ed",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v1764 v1765 white cubic modern house, flat roof"
+  },
+  "278378780": {
+   "c": "#deb476",
+   "rc": "#a5563c",
+   "roof": "gable",
+   "why": "v1764 orange house behind the trees"
+  },
+  "278378845": {
+   "c": "#ebe9e2",
+   "roof": "gable",
+   "rc": "#6b5a52",
+   "why": "v1765 v1766 white house, grey-brown gable roof"
+  },
+  "278378829": {
+   "c": "#dcd6c8",
+   "rc": "#4f4a4a",
+   "why": "v1767 light house, dark grey hip roofs"
+  },
+  "1034719356": {
+   "c": "#ecdb80",
+   "roof": "gable",
+   "rc": "#8a6a50",
+   "look": {
+    "up": "hs_window2",
+    "gf": "hs_window2",
+    "balc": "bars",
+    "bc": "#6b4a3a"
+   },
+   "why": "v1768 bright yellow house, low gable roof, brown balconies"
+  },
+  "278378653": {
+   "lv": 1,
+   "rc": "#9c5a48",
+   "roof": "gable",
+   "pitch": 0.8,
+   "why": "v1768 low house with a big red-brown roof"
+  },
+  "278378735": {
+   "wh": 5,
+   "c": "#dedbd3",
+   "roof": "gable",
+   "rc": "#b0423a",
+   "why": "v1769 v1770 light grey house, bright red roof"
+  },
+  "107995176": {
+   "k": "mid",
+   "lv": 1,
+   "fh": 4.4,
+   "c": "#b3aa92",
+   "rc": "#6b5046",
+   "shops": 0,
+   "look": {
+    "gf": "cg_window"
+   },
+   "why": "v2042 one-storey old house, beige-grey plaster, brown hip roof"
+  },
+  "108461078": {
+   "k": "mid",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#e9e7ea",
+   "roof": "gable",
+   "rc": "#a5654a",
+   "shops": 0,
+   "look": {
+    "gf": "cg_window"
+   },
+   "why": "v2042 white one-storey house along the street, tile roof"
+  },
+  "108461077": {
+   "k": "mid",
+   "lv": 1,
+   "fh": 4.2,
+   "c": "#bdbcb6",
+   "rc": "#7a5a4c",
+   "shops": 0,
+   "look": {
+    "gf": "cg_window"
+   },
+   "why": "v2042 grey one-storey house"
+  },
+  "108461081": {
+   "lv": 2,
+   "c": "#b8664c",
+   "roof": "gable",
+   "rc": "#a5573f",
+   "why": "v2042 brick-red gable house"
+  },
+  "202403534": {
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#e3d9be",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v1881 cream block, 5 storeys"
+  },
+  "202403635": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#ebe8de",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v1881 white flat-roofed panel block, 5 storeys"
+  },
+  "202403698": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#dcd3c0",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v2141 v1881 same series, beige wall"
+  },
+  "202403655": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#c9c2b4",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#7a5a4c"
+   },
+   "why": "v1882 v3140 grey-beige panel block, flat, 5 storeys"
+  },
+  "202403684": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#c9c2b4",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#7a5a4c"
+   },
+   "why": "v1882 grey-beige panel block, flat, 5 storeys"
+  },
+  "1161611659": {
+   "lv": 5,
+   "c": "#eae6df",
+   "shops": 1,
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "in_shop",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v1882 new building shown on the site fence: white and orange, glass balconies, shops below"
+  },
+  "202403562": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#dfc7a4",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#d9a860"
+   },
+   "why": "v2139 peach-beige panel block, flat, 5 storeys"
+  },
+  "276735615": {
+   "k": "block",
+   "lv": 4,
+   "c": "#e6d2a4",
+   "roof": "flat",
+   "bands": "#b08a68",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "bars"
+   },
+   "why": "v2139 beige flats with brown stripes and white balconies"
+  },
+  "202403737": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#e0dfd9",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v2139 v2140 white-grey panel block, flat"
+  },
+  "202403516": {
+   "lv": 5,
+   "c": "#e9dcb4",
+   "why": "v1880 cream block"
+  },
+  "215565347": {
+   "lv": 7,
+   "fh": 3.2,
+   "c": "#dfe2e4",
+   "bands": "#50555b",
+   "look": {
+    "up": "nb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v2027 v2028 Golden Tulip hotel, white and dark grey, 7 storeys"
+  },
+  "1049240557": {
+   "lv": 9,
+   "c": "#dedcd6",
+   "shops": 1,
+   "look": {
+    "up": "nb_window",
+    "alt": "bl_balcony",
+    "share": 40,
+    "gf": "in_shop",
+    "balc": "solid",
+    "bc": "#4a5454",
+    "plain": 1
+   },
+   "why": "v832 v2142 tall white-grey block with dark balconies, supermarket below, 9 storeys"
+  },
+  "1049240562": {
+   "lv": 7,
+   "c": "#dedfdd",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 45,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v2142 grey-white modern block, dark set-back top, 7 storeys"
+  },
+  "1237220834": {
+   "k": "public",
+   "lv": 4,
+   "fh": 3.4,
+   "c": "#a3a29d",
+   "gc": "#59b045",
+   "gch": 3.6,
+   "roof": "flat",
+   "shops": 1,
+   "look": {
+    "up": "nb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v2143 v2144 grey modern building with a green pharmacy front, 4 storeys"
+  },
+  "276704004": {
+   "lv": 2,
+   "c": "#b23f44",
+   "why": "v2144 dark red two-storey building with an outside stair"
+  },
+  "276703766": {
+   "lv": 6,
+   "c": "#e2ddd2",
+   "gc": "#74808c",
+   "gch": 3.6,
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "in_shop",
+    "balc": "bars",
+    "plain": 1
+   },
+   "why": "v2145 white-beige block, blue-grey ground floor and stripe, 6 storeys"
+  },
+  "276704375": {
+   "lv": 6,
+   "c": "#e2b48e",
+   "roof": "hip",
+   "rc": "#b5453a",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "in_shop",
+    "dormers": 1
+   },
+   "why": "v2146 v2145 orange-pink block, bright red mansard, shops with an outside stair"
+  },
+  "278313823": {
+   "lv": 1,
+   "c": "#decb90",
+   "rc": "#7a4f40",
+   "why": "v2735 low yellowish house, brown hip roof"
+  },
+  "202403505": {
+   "k": "church",
+   "c": "#e6e1d4",
+   "rc": "#a03a35",
+   "why": "v2952 church Sf. Familie: white square tower with a gable top, red roof"
+  },
+  "202403724": {
+   "c": "#ddd5ba",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#b03c3a"
+   },
+   "why": "v2953 cream block with dark red fields and balconies"
+  },
+  "202403712": {
+   "c": "#e8e0b8",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 40,
+    "gf": "bl_window",
+    "balc": "closed",
+    "bc": "#c43b38"
+   },
+   "why": "v2954 pale yellow block with bright red balconies"
+  },
+  "276735727": {
+   "c": "#a5343d",
+   "shops": 1,
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 45,
+    "gf": "in_shop",
+    "balc": "bars",
+    "plain": 1
+   },
+   "why": "v2955 crimson tower block with round balconies"
+  },
+  "276704013": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#e8e2d5",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#c08a78"
+   },
+   "why": "v3138 cream panel block, flat, brown-pink window fields"
+  },
+  "276703943": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#e8e2d5",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#c08a78"
+   },
+   "why": "v3138 v3139 same series"
+  },
+  "1287338422": {
+   "roof": "gable",
+   "rc": "#4a4a4c",
+   "pitch": 1.2,
+   "why": "v3138 steep dark gable roof"
+  },
+  "276704282": {
+   "lv": 1,
+   "c": "#dcc9a8",
+   "rc": "#a0523f",
+   "why": "v3139 low house, red-brown tile roof"
+  },
+  "276704417": {
+   "c": "#ecd9c0",
+   "rc": "#9c4a3c",
+   "roof": "gable",
+   "why": "v3141 cream-pink house, red gutters"
+  },
+  "276704070": {
+   "c": "#cf8f88",
+   "rc": "#6b4540",
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v3142 pink-red house with balconies, brown roof"
+  },
+  "276703653": {
+   "rc": "#7a4840",
+   "roof": "gable",
+   "pitch": 1,
+   "why": "v3142 steep brown tile roof"
+  },
+  "276704549": {
+   "c": "#efcf88",
+   "rc": "#b5363a",
+   "pitch": 1.2,
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "hs_window",
+    "balc": "iron",
+    "dormers": 1
+   },
+   "why": "v3143 yellow and peach house, bright red mansard roof"
+  },
+  "276704080": {
+   "c": "#e7dfd3",
+   "rc": "#8a4f45",
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v3145 light villa, brown-red tile roof, terrace"
+  },
+  "276704137": {
+   "lv": 2,
+   "c": "#ecebe7",
+   "roof": "gable",
+   "rc": "#7a5048",
+   "pitch": 1,
+   "why": "v3146 white house, steep brown tile roof"
+  },
+  "276703784": {
+   "k": "mid",
+   "lv": 3,
+   "fh": 3,
+   "c": "#f0f0f0",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v3147 white cubic modern building with terraces, flat"
+  },
+  "276704404": {
+   "c": "#e6e8eb",
+   "rc": "#4f5052",
+   "why": "v3147 white-grey villa, dark hip roof"
+  },
+  "276704864": {
+   "c": "#dca0a4",
+   "why": "v3147 pink house"
+  },
+  "202403752": {
+   "k": "public",
+   "lv": 2,
+   "fh": 3.6,
+   "c": "#e3e2dc",
+   "roof": "flat",
+   "shops": 0,
+   "look": {
+    "up": "pb_window",
+    "gf": "pb_window",
+    "plain": 1
+   },
+   "why": "v3281 IPA: low white office building with wide steel windows"
+  },
+  "1205472902": {
+   "lv": 3,
+   "c": "#e7e1d2",
+   "bands": "#cf4f40",
+   "roof": "hip",
+   "rc": "#4c4749",
+   "pitch": 1,
+   "look": {
+    "up": "md_strip",
+    "gf": "md_glass",
+    "dormers": 1,
+    "plain": 1
+   },
+   "why": "v3283 light building, rounded bay with red bands, dark tile roof with an attic"
+  },
+  "202403517": {
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#d3cbb5",
+   "why": "v3284 v2955 beige-grey block, 5 storeys"
+  },
+  "202403671": {
+   "c": "#bfb49e",
+   "bands": "#a89c86",
+   "roof": "flat",
+   "look": {
+    "up": "pb_window",
+    "gf": "pb_window",
+    "plain": 1
+   },
+   "why": "v3286 beige-grey curved school or office building, wide windows"
+  },
+  "202403666": {
+   "c": "#eae0bc",
+   "roof": "gable",
+   "rc": "#b5483c",
+   "why": "v3286 cream building with a gambrel gable, red roof"
+  },
+  "202403546": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#d5cebc",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v3287 flat-roofed beige panel block, not a town house"
+  },
+  "202403575": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#cdc6b6",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v3287 same series"
+  },
+  "202403610": {
+   "k": "block",
+   "lv": 5,
+   "fh": 2.8,
+   "c": "#cdc6b6",
+   "roof": "flat",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed"
+   },
+   "why": "v3287 same series"
+  },
+  "964520784": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#e4d1a8",
+   "roof": "gable",
+   "rc": "#5f4a44",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 30,
+    "gf": "bl_window",
+    "balc": "solid"
+   },
+   "why": "v3343 beige block, brown pitched roof, 4 storeys"
+  },
+  "1192240830": {
+   "lv": 2,
+   "c": "#eae5d6",
+   "rc": "#5f6062",
+   "why": "v3658 cream villa, dark grey hip roof"
+  },
+  "1192240831": {
+   "c": "#e8e4d6",
+   "rc": "#5f6062",
+   "why": "v3658 cream modern villa"
+  },
+  "189647888": {
+   "k": "public",
+   "lv": 1,
+   "fh": 5.5,
+   "c": "#8f969b",
+   "shops": 0,
+   "look": {
+    "gf": "md_curtain",
+    "plain": 1
+   },
+   "why": "v3662 Audi showroom, grey glass pavilion"
+  },
+  "964520814": {
+   "c": "#eff1f0",
+   "rc": "#5a5c5e",
+   "roof": "gable",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v3743 v3744 white modern house with dark window frames"
+  },
+  "964520801": {
+   "lv": 3,
+   "c": "#ecc868",
+   "roof": "gable",
+   "rc": "#9c3a38",
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 20,
+    "gf": "hs_window",
+    "balc": "bars"
+   },
+   "why": "v3744 yellow three-storey house, thin red roof"
+  },
+  "278378519": {
+   "c": "#eceae6",
+   "rc": "#5f5a58",
+   "roof": "gable",
+   "why": "v3744 white gable house"
+  },
+  "278378865": {
+   "c": "#ece3d8",
+   "roof": "gable",
+   "rc": "#7a5044",
+   "pitch": 1,
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "hs_window",
+    "balc": "iron"
+   },
+   "why": "v3745 cream house, steep brown tile gable, round iron balcony"
+  },
+  "278378606": {
+   "lv": 1,
+   "rc": "#9c6048",
+   "why": "v3746 low house, brown tile roof"
+  },
+  "278378619": {
+   "lv": 1,
+   "c": "#e2d490",
+   "roof": "gable",
+   "rc": "#a85a50",
+   "pitch": 0.9,
+   "why": "v3746 yellow-green gable house, pink-red roof"
+  },
+  "278378832": {
+   "c": "#e9e9e5",
+   "roof": "gable",
+   "rc": "#5a5a5a",
+   "why": "v3746 white house, dark grey gable roof"
+  },
+  "202403733": {
+   "c": "#e4ddd3",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_loggia",
+    "share": 35,
+    "gf": "bl_window",
+    "balc": "mixed",
+    "bc": "#b98a84"
+   },
+   "why": "v3769 white block with pinkish fields"
+  },
+  "202407402": {
+   "c": "#e9e8e3",
+   "rc": "#55504e",
+   "look": {
+    "dormers": 1
+   },
+   "why": "v3813 white building, dark roof with dormers"
+  },
+  "592057160": {
+   "c": "#e9ebee",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "bars",
+    "bc": "#7f88a5",
+    "plain": 1
+   },
+   "why": "v3816 v3817 modern white block with blue-grey fields, flat"
+  },
+  "592057159": {
+   "c": "#e9ebee",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 50,
+    "gf": "nb_window",
+    "balc": "bars",
+    "bc": "#7f88a5",
+    "plain": 1
+   },
+   "why": "v3816 same series"
+  },
+  "665779829": {
+   "c": "#e4e7ea",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 55,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v3816 modern white block with long glazed balconies, flat"
+  },
+  "278312766": {
+   "c": "#b9ad9b",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 60,
+    "gf": "nb_window",
+    "balc": "glass",
+    "plain": 1
+   },
+   "why": "v3817 brown-beige modern block with wide terraces"
+  },
+  "715014917": {
+   "c": "#e7e1d3",
+   "roof": "gable",
+   "rc": "#4f4a4a",
+   "why": "v3817 light houses, dark gable roofs"
+  },
+  "278313633": {
+   "c": "#d0cbc1",
+   "rc": "#8a4a44",
+   "why": "v4176 grey-beige house, red-brown roof"
+  },
+  "278314880": {
+   "c": "#e7d3a2",
+   "why": "v4176 cream-yellow house"
+  },
+  "278378650": {
+   "lv": 2,
+   "fh": 3.2,
+   "c": "#eceeec",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v4201 v1763 white cubic modern house, flat roof"
+  },
+  "278378642": {
+   "lv": 1,
+   "c": "#dfae62",
+   "rc": "#b5663f",
+   "why": "v4202 low orange-yellow house, orange tile roof"
+  },
+  "592057158": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#ebe5d6",
+   "roof": "gable",
+   "rc": "#6b4540",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "bl_window",
+    "balc": "solid"
+   },
+   "why": "v4202 cream block, brown tile gable roof with skylights"
+  },
+  "592057157": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#ebe5d6",
+   "roof": "gable",
+   "rc": "#6b4540",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "bl_window",
+    "balc": "solid"
+   },
+   "why": "v4202 same row"
+  },
+  "592057156": {
+   "k": "block",
+   "lv": 4,
+   "fh": 2.9,
+   "c": "#ebe5d6",
+   "roof": "gable",
+   "rc": "#6b4540",
+   "look": {
+    "up": "bl_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "bl_window",
+    "balc": "solid"
+   },
+   "why": "v4202 v1763 same row"
+  },
+  "1148970883": {
+   "lv": 1,
+   "fh": 3.4,
+   "c": "#e6e8e8",
+   "rc": "#8a8f92",
+   "pitch": 0.35,
+   "look": {
+    "gf": "nb_window"
+   },
+   "why": "v4202 white modern bungalow, low grey hip roof"
+  },
+  "455258698": {
+   "lv": 2,
+   "c": "#c86a4c",
+   "rc": "#a5483c",
+   "why": "v4202 orange-red house, red roof"
+  },
+  "278378496": {
+   "c": "#eceae6",
+   "roof": "gable",
+   "rc": "#7d7f80",
+   "why": "v4203 white house, grey gable roof"
+  },
+  "278378515": {
+   "c": "#ebeae5",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v4204 modern flat white house with brick fields"
+  },
+  "278378669": {
+   "lv": 1,
+   "rc": "#b0523f",
+   "why": "v4204 low house, red tile roof"
+  },
+  "278378598": {
+   "c": "#ecebe8",
+   "roof": "gable",
+   "rc": "#4a4c50",
+   "pitch": 1,
+   "look": {
+    "up": "nb_window",
+    "gf": "md_glass",
+    "plain": 1
+   },
+   "why": "v4205 white modern house, steep dark grey roof, showroom below"
+  },
+  "278378593": {
+   "c": "#e8ca78",
+   "roof": "gable",
+   "rc": "#7a4a40",
+   "pitch": 0.9,
+   "look": {
+    "balc": "solid"
+   },
+   "why": "v4205 yellow house, steep brown gable roof"
+  },
+  "964520815": {
+   "c": "#8a5a48",
+   "why": "v4205 red-brown house"
+  },
+  "276704005": {
+   "c": "#dbd8cf",
+   "why": "v4407 light grey plaster"
+  },
+  "276704400": {
+   "c": "#dde0dd",
+   "roof": "gable",
+   "rc": "#8a3a38",
+   "look": {
+    "up": "hs_window",
+    "alt": "md_glass",
+    "share": 25,
+    "gf": "hs_window"
+   },
+   "why": "v4408 light grey house with a glazed bay, dark red roof edge"
+  },
+  "230758602": {
+   "k": "church",
+   "c": "#cd8f74",
+   "why": "v4408 church in salmon-coloured brick"
+  },
+  "202405592": {
+   "c": "#e4e4e0",
+   "why": "v4408 white heating plant tower"
+  },
+  "276704466": {
+   "lv": 2,
+   "c": "#e9ddca",
+   "roof": "gable",
+   "rc": "#a5583f",
+   "why": "v4409 cream gable house, red-brown tile roof"
+  },
+  "276704834": {
+   "rc": "#a5583f",
+   "roof": "gable",
+   "why": "v4409 red-brown tile gable roof"
+  },
+  "276704119": {
+   "c": "#eef0f1",
+   "roof": "gable",
+   "rc": "#a04a3c",
+   "look": {
+    "up": "hs_window",
+    "alt": "bl_balcony",
+    "share": 25,
+    "gf": "hs_window",
+    "balc": "iron"
+   },
+   "why": "v4410 white villa, red tile gable roof"
+  },
+  "276704739": {
+   "rc": "#4f403c",
+   "roof": "gable",
+   "pitch": 1.2,
+   "why": "v4410 steep dark brown roof"
+  },
+  "306004372": {
+   "c": "#e7e3d8",
+   "rc": "#a05a48",
+   "why": "v4679 light house, red-brown roof"
+  },
+  "278782714": {
+   "c": "#ead9a4",
+   "roof": "gable",
+   "rc": "#8a4a40",
+   "why": "v4679 cream-yellow house, brown-red roofs"
+  },
+  "276703634": {
+   "k": "mid",
+   "lv": 3,
+   "c": "#f0f0ee",
+   "roof": "flat",
+   "look": {
+    "up": "nb_window",
+    "gf": "nb_window",
+    "plain": 1
+   },
+   "why": "v4969 v3148 white rounded modern building behind thujas, 3 storeys"
+  },
+  "276704048": {
+   "c": "#e7d1aa",
+   "rc": "#a5483c",
+   "why": "v4969 cream house, red roof"
+  },
+  "1192240821": {
+   "k": "block",
+   "lv": 3,
+   "c": "#eceeee",
+   "roof": "gable",
+   "rc": "#5f6266",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#c9cdd1",
+    "plain": 1
+   },
+   "why": "v5256 v1757 same series"
+  },
+  "1192240826": {
+   "k": "block",
+   "lv": 3,
+   "c": "#eceeee",
+   "roof": "gable",
+   "rc": "#5f6266",
+   "look": {
+    "up": "nb_window",
+    "alt": "nb_balcony",
+    "share": 35,
+    "gf": "nb_window",
+    "balc": "solid",
+    "bc": "#c9cdd1",
+    "plain": 1
+   },
+   "why": "v1757 same series"
+  },
+  "278378740": {
+   "c": "#e8e8e4",
+   "rc": "#5f4a44",
+   "why": "v5297 white house"
+  },
+  "278378684": {
+   "c": "#e6e6e2",
+   "rc": "#5f4a44",
+   "why": "v5297 white house"
+  },
+  "1192240814": {
+   "c": "#e3cbb4",
+   "roof": "gable",
+   "rc": "#a55c46",
+   "why": "v5297 v5298 pinkish house, red-brown tile roof"
+  },
+  "278378744": {
+   "c": "#ded07c",
+   "why": "v5298 yellow-green house"
+  },
+  "278378796": {
+   "c": "#eae9e4",
+   "rc": "#5f4a44",
+   "why": "v5298 white house, dark roof"
+  },
+  "278378768": {
+   "c": "#dcb04e",
+   "roof": "gable",
+   "rc": "#b0603f",
+   "why": "v5298 ochre yellow house, orange tile roof"
+  }
+ },
+ "add": [
+  {
+   "line": [
+    [
+     631.0,
+     1412.0
+    ],
+    [
+     621.0,
+     1376.0
+    ],
+    [
+     618.0,
+     1362.0
+    ],
+    [
+     612.0,
+     1346.0
+    ],
+    [
+     612.0,
+     1325.0
+    ]
+   ],
+   "tags": {
+    "barrier": "retaining_wall",
+    "height": "1.1"
+   }
+  },
+  {
+   "line": [
+    [
+     630.0,
+     1412.0
+    ],
+    [
+     620.0,
+     1376.0
+    ],
+    [
+     617.0,
+     1362.0
+    ],
+    [
+     611.0,
+     1346.0
+    ],
+    [
+     611.0,
+     1325.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "2.4",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     336.2,
+     1372.8
+    ],
+    [
+     329.4,
+     1353.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     327.6,
+     1349.4
+    ],
+    [
+     282.6,
+     1249.3
+    ],
+    [
+     251.6,
+     1183.9
+    ],
+    [
+     232.5,
+     1147.8
+    ],
+    [
+     219.7,
+     1126.5
+    ],
+    [
+     206.3,
+     1107.4
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     200.7,
+     1100.3
+    ],
+    [
+     187.6,
+     1086.8
+    ],
+    [
+     132.3,
+     1035.8
+    ],
+    [
+     128.5,
+     1031.0
+    ],
+    [
+     125.1,
+     1025.6
+    ],
+    [
+     103.8,
+     981.8
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     101.7,
+     977.5
+    ],
+    [
+     88.5,
+     952.4
+    ],
+    [
+     54.2,
+     899.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     323.4,
+     1377.4
+    ],
+    [
+     316.3,
+     1357.6
+    ],
+    [
+     300.0,
+     1321.2
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     298.0,
+     1316.9
+    ],
+    [
+     290.5,
+     1300.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     288.5,
+     1295.7
+    ],
+    [
+     282.1,
+     1281.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     280.2,
+     1277.1
+    ],
+    [
+     270.2,
+     1255.0
+    ],
+    [
+     239.6,
+     1190.1
+    ],
+    [
+     235.8,
+     1183.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     231.6,
+     1175.1
+    ],
+    [
+     220.8,
+     1154.6
+    ],
+    [
+     208.2,
+     1133.7
+    ],
+    [
+     199.0,
+     1120.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     196.3,
+     1116.8
+    ],
+    [
+     192.4,
+     1111.3
+    ],
+    [
+     178.2,
+     1096.7
+    ],
+    [
+     143.6,
+     1064.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     137.0,
+     1058.6
+    ],
+    [
+     122.3,
+     1045.1
+    ],
+    [
+     117.7,
+     1039.2
+    ],
+    [
+     113.4,
+     1032.6
+    ],
+    [
+     89.2,
+     982.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     87.1,
+     978.6
+    ],
+    [
+     77.0,
+     959.6
+    ],
+    [
+     42.9,
+     907.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     357.1,
+     1471.2
+    ],
+    [
+     351.2,
+     1439.6
+    ]
+   ],
+   "tags": {
+    "barrier": "hedge",
+    "height": "1.6"
+   }
+  },
+  {
+   "line": [
+    [
+     350.4,
+     1434.9
+    ],
+    [
+     347.9,
+     1421.7
+    ]
+   ],
+   "tags": {
+    "barrier": "hedge",
+    "height": "1.6"
+   }
+  },
+  {
+   "line": [
+    [
+     347.0,
+     1417.0
+    ],
+    [
+     342.7,
+     1394.2
+    ]
+   ],
+   "tags": {
+    "barrier": "hedge",
+    "height": "1.6"
+   }
+  },
+  {
+   "line": [
+    [
+     -204.5,
+     3499.8
+    ],
+    [
+     -210.7,
+     3481.4
+    ],
+    [
+     -220.2,
+     3443.8
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -156.7,
+     3603.2
+    ],
+    [
+     -161.8,
+     3592.7
+    ],
+    [
+     -178.8,
+     3565.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -123.3,
+     3657.6
+    ],
+    [
+     -137.0,
+     3619.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -651.8,
+     726.1
+    ],
+    [
+     -708.3,
+     751.4
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "2.2",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -322.0,
+     1435.4
+    ],
+    [
+     -325.9,
+     1434.5
+    ],
+    [
+     -327.9,
+     1433.3
+    ],
+    [
+     -330.5,
+     1429.7
+    ],
+    [
+     -364.5,
+     1367.0
+    ],
+    [
+     -385.6,
+     1338.0
+    ],
+    [
+     -416.0,
+     1303.4
+    ],
+    [
+     -425.7,
+     1293.7
+    ],
+    [
+     -441.1,
+     1281.2
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -112.3,
+     1381.1
+    ],
+    [
+     -177.4,
+     1406.8
+    ],
+    [
+     -207.0,
+     1419.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -211.5,
+     1421.2
+    ],
+    [
+     -229.0,
+     1428.6
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -233.4,
+     1430.4
+    ],
+    [
+     -254.9,
+     1439.5
+    ],
+    [
+     -261.2,
+     1440.8
+    ],
+    [
+     -267.8,
+     1441.0
+    ],
+    [
+     -295.3,
+     1437.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -108.0,
+     1391.9
+    ],
+    [
+     -129.1,
+     1400.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "2",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -134.2,
+     1402.3
+    ],
+    [
+     -171.2,
+     1417.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "2",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -177.6,
+     1419.5
+    ],
+    [
+     -232.5,
+     1443.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "2",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -240.8,
+     1446.5
+    ],
+    [
+     -251.5,
+     1450.6
+    ],
+    [
+     -258.2,
+     1452.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -263.6,
+     1452.5
+    ],
+    [
+     -268.8,
+     1452.6
+    ],
+    [
+     -305.7,
+     1448.2
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     235.3,
+     1185.1
+    ],
+    [
+     228.7,
+     1189.4
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     224.9,
+     1191.9
+    ],
+    [
+     158.1,
+     1236.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     146.5,
+     1243.8
+    ],
+    [
+     134.6,
+     1251.6
+    ],
+    [
+     31.1,
+     1334.1
+    ],
+    [
+     11.4,
+     1347.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     3.4,
+     1351.5
+    ],
+    [
+     -98.1,
+     1388.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     167.7,
+     1215.5
+    ],
+    [
+     127.6,
+     1242.4
+    ],
+    [
+     24.0,
+     1324.9
+    ],
+    [
+     2.7,
+     1339.4
+    ],
+    [
+     -102.0,
+     1377.4
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.8",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     229.0,
+     1175.4
+    ],
+    [
+     167.7,
+     1215.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.9",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -103.6,
+     3428.7
+    ],
+    [
+     -102.1,
+     3414.8
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -100.4,
+     3399.1
+    ],
+    [
+     -94.6,
+     3344.5
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -94.5,
+     3344.0
+    ],
+    [
+     -94.1,
+     3339.6
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -92.4,
+     3429.8
+    ],
+    [
+     -82.9,
+     3340.8
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     87.7,
+     3520.2
+    ],
+    [
+     -35.9,
+     3461.7
+    ],
+    [
+     -66.8,
+     3446.2
+    ],
+    [
+     -94.4,
+     3437.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -103.0,
+     3434.6
+    ],
+    [
+     -126.4,
+     3427.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     7.0,
+     3496.1
+    ],
+    [
+     -71.4,
+     3457.7
+    ],
+    [
+     -130.2,
+     3438.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.9",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     82.4,
+     3531.4
+    ],
+    [
+     7.1,
+     3496.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -70.8,
+     3337.9
+    ],
+    [
+     8.9,
+     3360.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -67.7,
+     3327.1
+    ],
+    [
+     -40.9,
+     3334.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -35.3,
+     3336.5
+    ],
+    [
+     1.7,
+     3347.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     3.0,
+     3347.5
+    ],
+    [
+     12.0,
+     3350.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -564.5,
+     2436.0
+    ],
+    [
+     -567.9,
+     2429.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -574.0,
+     2419.1
+    ],
+    [
+     -581.5,
+     2405.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -585.8,
+     2398.2
+    ],
+    [
+     -591.3,
+     2388.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -600.0,
+     2372.9
+    ],
+    [
+     -613.8,
+     2348.3
+    ],
+    [
+     -668.6,
+     2247.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -672.9,
+     2239.4
+    ],
+    [
+     -676.7,
+     2232.6
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -556.6,
+     2424.3
+    ],
+    [
+     -596.7,
+     2353.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -601.1,
+     2345.2
+    ],
+    [
+     -626.9,
+     2297.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -631.2,
+     2289.8
+    ],
+    [
+     -662.1,
+     2233.0
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -508.1,
+     2558.8
+    ],
+    [
+     -528.9,
+     2513.9
+    ],
+    [
+     -535.5,
+     2498.6
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -539.1,
+     2490.3
+    ],
+    [
+     -547.8,
+     2470.0
+    ],
+    [
+     -564.7,
+     2435.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -465.7,
+     2615.6
+    ],
+    [
+     -496.8,
+     2553.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -500.7,
+     2545.2
+    ],
+    [
+     -503.4,
+     2539.3
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -507.0,
+     2531.1
+    ],
+    [
+     -533.5,
+     2471.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -537.2,
+     2463.0
+    ],
+    [
+     -552.2,
+     2432.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -412.7,
+     2734.8
+    ],
+    [
+     -423.4,
+     2717.7
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -428.1,
+     2710.0
+    ],
+    [
+     -441.6,
+     2688.4
+    ],
+    [
+     -456.1,
+     2662.4
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.6",
+    "fence_type": "bars"
+   }
+  },
+  {
+   "line": [
+    [
+     -350.2,
+     2874.0
+    ],
+    [
+     -365.1,
+     2836.3
+    ],
+    [
+     -387.0,
+     2786.9
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -390.8,
+     2778.7
+    ],
+    [
+     -408.6,
+     2741.4
+    ],
+    [
+     -412.7,
+     2734.8
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -283.6,
+     3064.3
+    ],
+    [
+     -288.3,
+     3049.6
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -291.0,
+     3041.1
+    ],
+    [
+     -322.8,
+     2940.5
+    ],
+    [
+     -350.2,
+     2874.1
+    ]
+   ],
+   "tags": {
+    "barrier": "fence",
+    "height": "1.7",
+    "fence_type": "wood"
+   }
+  },
+  {
+   "line": [
+    [
+     -256.8,
+     3105.6
+    ],
+    [
+     -271.1,
+     3059.7
+    ]
+   ],
+   "tags": {
+    "barrier": "hedge",
+    "height": "2.2"
+   }
+  }
+ ],
+ "trees": [
+  {
+   "row": [
+    [
+     620,
+     1405
+    ],
+    [
+     600,
+     1345
+    ]
+   ],
+   "gap": 7,
+   "h": 8,
+   "kind": "leaf"
+  },
+  {
+   "at": [
+    220.5,
+    2687
+   ],
+   "h": 14,
+   "kind": "conifer"
+  },
+  {
+   "at": [
+    219,
+    2676
+   ],
+   "h": 15,
+   "kind": "conifer"
+  },
+  {
+   "at": [
+    221,
+    2668
+   ],
+   "h": 15,
+   "kind": "conifer"
+  },
+  {
+   "at": [
+    220,
+    2662
+   ],
+   "h": 14,
+   "kind": "conifer"
+  },
+  {
+   "at": [
+    222,
+    2681
+   ],
+   "h": 11,
+   "kind": "birch"
+  },
+  {
+   "row": [
+    [
+     823.9,
+     2325
+    ],
+    [
+     794.9,
+     2165
+    ]
+   ],
+   "gap": 6,
+   "h": 6.5,
+   "kind": "round"
+  },
+  {
+   "row": [
+    [
+     834,
+     2325
+    ],
+    [
+     826.8,
+     2290
+    ]
+   ],
+   "gap": 6,
+   "h": 6,
+   "kind": "round"
+  },
+  {
+   "row": [
+    [
+     -222.4,
+     3305
+    ],
+    [
+     -221.6,
+     3262
+    ]
+   ],
+   "gap": 3,
+   "h": 6,
+   "kind": "conifer"
+  },
+  {
+   "row": [
+    [
+     169,
+     3072
+    ],
+    [
+     162,
+     3110
+    ]
+   ],
+   "gap": 7,
+   "h": 13,
+   "kind": "conifer"
+  }
+ ],
+ "tags": {
+  "way/687554420": {
+   "cycleway:left": "lane",
+   "cycleway:right": "lane"
+  },
+  "way/818702060": {
+   "cycleway": "lane"
+  },
+  "way/818702061": {
+   "cycleway": "lane"
+  },
+  "way/527489532": {
+   "verge": "both"
+  },
+  "way/527489533": {
+   "verge": "both"
+  },
+  "way/639623162": {
+   "verge": "both"
+  },
+  "way/639623160": {
+   "verge": "both"
+  },
+  "way/639623165": {
+   "verge": "right"
+  }
+ },
+ "things": [
+  [
+   "gantry",
+   174,
+   3077
+  ]
+ ]
+}

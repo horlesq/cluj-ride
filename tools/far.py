@@ -55,6 +55,7 @@ def write(G, res):
     for id_, x, z, tags in G['nodes']:
         if tags.get('man_made') == 'cross' and PLAY.contains(Point(x, z)): land.append(dict(m='cross', x=r2(x), z=r2(z), r=.6, k=1.0, c=.5))
     p = proj(46.77405, 23.58275); land.append(dict(m='heroes_cross', x=r2(p[0]), z=r2(p[1]), r=.35, k=1.0, c=2.4))      # on the citadel hill, seen from half the city
+    land += [{k: m[k] for k in ('m', 'x', 'z', 'r', 'k', 'c', 'posts') if m.get(k) is not None} for m in json.loads((ROOT / 'tools/monuments.json').read_text())]
     for l in land: l.setdefault('y', r2(G['ter'].at(l['x'], l['z'])))
     shops = [s for v in res.values() for s in v[1]]; hoods = {}; rank = {'suburb': 0, 'quarter': 1, 'neighbourhood': 2}
     for id_, x, z, tags in G['nodes']:
@@ -77,4 +78,4 @@ def write(G, res):
     sat = satellite(XMIN, ZMIN, XMAX, ZMAX, 2352); sat.save(OUT / 'far.webp', quality=78, method=6); sat.resize((1176, 728), Image.LANCZOS).save(OUT / 'far_lo.webp', quality=78, method=6); satellite(XMIN - OUTER, ZMIN - OUTER, XMAX + OUTER, ZMAX + OUTER, 1536).save(OUT / 'hills.webp', quality=76, method=6); overview(G, OUT / 'map.webp')
     print({f.name: f.stat().st_size // 1024 for f in OUT.glob('*.*')})
     # everything about the buildings in one list, for the photo tools (tools/pano.py)
-    (ROOT / 'raw' / 'buildings.json').write_text(json.dumps([dict({k: v for k, v in rec[0].items()}, o=flat(ring_list(p)[0]), h=[flat(x) for x in ring_list(p)[1]]) for rec, p in zip(G['recs'], G['bp'])]))
+    (ROOT / os.environ.get('BUILDINGS', 'raw/buildings.json')).write_text(json.dumps([dict({k: v for k, v in rec[0].items()}, o=flat(ring_list(p)[0]), h=[flat(x) for x in ring_list(p)[1]]) for rec, p in zip(G['recs'], G['bp'])]))

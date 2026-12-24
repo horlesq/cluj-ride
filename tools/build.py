@@ -208,7 +208,7 @@ HOUSES = {'house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'vil
 FLATS = {'apartments', 'residential', 'dormitory'}
 PUBLIC = {'university', 'school', 'hospital', 'college', 'public', 'civic', 'government', 'office',
           'commercial', 'hotel', 'kindergarten', 'train_station', 'museum', 'theatre'}
-LOW_FLAT = {'retail', 'industrial', 'warehouse', 'supermarket', 'service', 'sports_hall', 'parking', 'greenhouse', 'manufacture', 'hangar', 'sports_centre', 'storage_tank'}
+LOW_FLAT = {'retail', 'industrial', 'warehouse', 'supermarket', 'service', 'sports_hall', 'parking', 'manufacture', 'hangar', 'sports_centre', 'storage_tank'}
 HALL_SHOP = {'supermarket', 'wholesale', 'doityourself', 'furniture', 'car', 'mall', 'car_repair', 'trade'}      # often tagged building=yes only
 CHURCH = {'church', 'cathedral', 'chapel', 'synagogue', 'mosque', 'temple', 'religious', 'monastery'}
 
@@ -235,7 +235,7 @@ def building_shape(el, tags, poly):
     kind = 'core' if core else 'mid'
     fh = 4.2 if core else 3.0      # storey height of the old town, from the measured eaves
     if t in SMALL:
-        lv, fh, kind = 1, 3.0, 'small'
+        lv, fh, kind = 1, 3.0 if t != 'roof' else 4.4 if area > 70 else 2.6, 'canopy' if t == 'roof' else 'garages' if t in ('garage', 'garages', 'carport') else 'small'
     elif t in CHURCH:
         lv, fh, kind = 4, 4.2, 'church'
     elif t in HOUSES:
@@ -253,6 +253,7 @@ def building_shape(el, tags, poly):
         kind = 'core' if core else 'public'
     elif t in LOW_FLAT and not (core and t == 'retail' and area < 700):      # shops of the old town are houses
         lv, fh, kind = 1 + (s1 < 0.3 and t == 'retail'), 5.0 if t in ('industrial', 'warehouse') else 4.0, 'industrial'
+    elif t == 'greenhouse': lv, fh, kind = 1, 3.4, 'greenhouse'
     elif t == 'construction':
         lv, kind = 2, 'industrial'
     elif not core and not tags.get('tourism') and not (lv_tag and lv_tag > 2) and (tags.get('shop') in HALL_SHOP and area > 500 or area > 900 and sum(q.area for q in polys_of(poly.buffer(-9))) > .2 * area):
@@ -270,9 +271,10 @@ def building_shape(el, tags, poly):
             lv = 3 + int(s1 * 3)
     if lv_tag:
         lv = max(1, int(round(lv_tag)))
-    elif str(el['id']) in STOREYS and kind not in ('small', 'church', 'industrial'):
+    elif str(el['id']) in STOREYS and kind not in ('small', 'church', 'industrial', 'canopy', 'garages', 'greenhouse'):
         lv = STOREYS[str(el['id'])] if not core else max(1, min(5, STOREYS[str(el['id'])]))
         kind = 'block' if lv >= 4 and not core and kind != 'public' and area > 160 else kind
+    if lv >= 4 and not core and kind in ('mid', 'house') and not h_tag: kind = 'block'      # flats mapped staircase by staircase are small, but blocks all the same
     if core and lv_tag and lv >= 6 and kind == 'core': kind, fh = 'block', 3.0      # the modernist blocks in the centre
     wall = lv * fh + 0.6
     if h_tag:
@@ -282,7 +284,7 @@ def building_shape(el, tags, poly):
     shape = tags.get('roof:shape')
     if shape:
         roof = 'flat' if shape == 'flat' else ('pyramid' if shape in ('pyramidal', 'cone', 'dome', 'onion') else 'hip')
-    elif kind in ('block', 'industrial', 'small') or lv >= 5 or area > 2500:
+    elif kind in ('block', 'industrial', 'small', 'canopy', 'garages', 'greenhouse') or lv >= 5 or area > 2500:
         roof = 'flat'
     elif kind == 'public' and area > 900:
         roof = 'flat'
@@ -292,7 +294,7 @@ def building_shape(el, tags, poly):
         col = pick(PASTEL, s2) if kind == 'core' else pick(['#e9e2d0', '#d9cfb6', '#cdbf9e'], s2)
     elif kind == 'block':
         col = pick(BLOCK, s2)
-    elif kind in ('house', 'small'):
+    elif kind in ('house', 'small', 'garages'):
         col = pick(HOUSE, s2)
     elif kind == 'industrial':
         col = pick(MODERN, s2)
@@ -408,7 +410,18 @@ def road_info(tags):
     s = 'cobble' if surf in ('sett', 'cobblestone', 'unhewn_cobblestone') else (
         'paving' if surf in ('paving_stones', 'concrete:plates', 'bricks') else (
             'dirt' if surf in ('dirt', 'ground', 'gravel', 'fine_gravel', 'grass', 'unpaved', 'compacted') else ''))
-    return dict(t=t, w=round(w, 1), cyc=cyc, s=s, ow=tags.get('oneway') == 'yes', lanes=int(lanes or 0))
+    if s == 'dirt' and not num(tags.get('width')) and not lanes and t not in ('footway', 'path', 'cycleway', 'steps', 'pedestrian', 'track'): w = min(w, 4.6)      # an earth lane, not a street
+    # pavements (bit 1 right, 2 left), grass strips and parking on each side; what the map does not say stays as a pavement on both sides
+    g = tags.get; sw = {'no': 0, 'none': 0, 'right': 1, 'left': 2}.get(g('sidewalk', ''), 3 if s != 'dirt' or g('sidewalk') else 0); vg = {'both': 3, 'right': 1, 'left': 2}.get(g('verge', ''), 0); pk = [None, None]
+    for bit, k in ((1, 'right'), (2, 'left')):
+        v = g('sidewalk:' + k) or g('sidewalk:both')
+        if v: sw = sw & ~bit if v in ('no', 'none') else sw | bit
+        p = g('parking:' + k) or g('parking:both') or g('parking:lane:' + k) or g('parking:lane:both')
+        if p: o = g(f'parking:{k}:orientation') or g('parking:both:orientation') or p; pk[bit - 1] = 0 if p in ('no', 'none', 'no_parking', 'no_stopping', 'separate') else {'diagonal': 2, 'perpendicular': 3}.get(o, 1)
+    if g('junction') in ('roundabout', 'circular'): sw, vg = sw & ~2, vg & ~2      # traffic keeps the island on its left: no pavement there
+    x = dict(sep=1) if 'separate' in (g('sidewalk'), g('sidewalk:both'), g('sidewalk:left'), g('sidewalk:right')) else {}
+    if t not in ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street', 'unclassified'): sw, vg = 3, 0
+    return dict(t=t, w=round(w, 1), cyc=cyc, s=s, ow=tags.get('oneway') == 'yes', lanes=int(lanes or 0), side=dict(x, **({'sw': sw} if sw != 3 else {}), **({'vg': vg} if vg else {}), **({'pk': pk} if pk != [None, None] else {})))
 
 # ---------------------------------------------------------------- areas
 

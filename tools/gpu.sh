@@ -1,5 +1,6 @@
 #!/bin/bash
 # Runs tools/gpu.py on horly-server's GPU. Pictures land in ~/work/repos/.tools/cluj-gpu. See gpu.py for the job syntax.
+exec 9>/tmp/cluj-gpu.lock; flock 9      # one GPU job at a time
 cd "$(dirname "$0")" && printf '%s\n' "$@" > .gpu-args
 ENVS=""; for v in MEM BROWSER SIZE QUERY SW ANGLE TOUCH NOAUTO CAP SITE; do [ -n "${!v}" ] && ENVS="$ENVS -e $v='${!v}'"; done
 R=/home/horly/claude-work/repos

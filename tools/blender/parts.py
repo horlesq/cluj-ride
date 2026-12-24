@@ -34,6 +34,12 @@ def stone():
         tube([(x, -DP + .1, .12), (x, -DP + .1, .9)], .035, STN, 6); ball((x, -DP + .1, .36), .075, STN, (1, 1, 1.7), 1)
     [tube([(sg * (W / 2 - .09), -.12 - i * .2, .12), (sg * (W / 2 - .09), -.12 - i * .2, .9)], .045, STN, 6) for sg in (1, -1) for i in range(4)]; D('balc_stone', ao=.5)
 iron(); stone()
+GLS = mat('bglass', '#a9bcc2', .08, .1); STEEL = mat('steelr', '#8f969a', .35, .7)
+slab(); box((0, -DP + .03, .52), (W - .1, .018, .92), GLS, 0); [box((sg * (W / 2 - .04), -DP / 2, .52), (.018, DP - .1, .92), GLS, 0) for sg in (1, -1)]; box((0, -DP + .03, 1.02), (W, .05, .04), STEEL, .005); [box((sg * (W / 2 - .04), -DP / 2, 1.02), (.05, DP, .04), STEEL, 0) for sg in (1, -1)]; [box((x, -DP + .03, .5), (.04, .04, 1.0), STEEL, 0) for x in (-W / 2 + .04, -.5, .5, W / 2 - .04)]; D('balc_glass', ao=.5)
+# along the streets: guard rail (2 m pieces), sign gantry over the lanes (12 m wide), cone
+box((0, -.06, .62), (2.02, .04, .31), STEEL, .012); box((0, -.085, .62), (2.02, .03, .1), GRY, .01); [box((x, .03, .35), (.1, .12, .75), GRY, .008) for x in (-.5, .5)]; D('guardrail', ao=.3)
+SGNB = mat('sgnblue', '#1f4f9c', .5); SGNW = mat('sgnwhite', '#e9ebea', .5)
+[tube([(sg * 6.2, 0, 0), (sg * 6.2, 0, 6.4)], .14, GRY, 10) for sg in (1, -1)]; [box((0, y, 6.3), (12.4, .08, .08), GRY, 0) for y in (-.25, .25)]; box((0, 0, 6.75), (12.4, .08, .08), GRY, 0); [box((-6 + i * 1.0, 0, 6.5), (.05, .5, .05), GRY, 0) for i in range(13)]; [(box((x, -.32, 6.7), (3.4, .05, 1.7), SGNB, .01), box((x, -.352, 7.1), (2.6, .01, .16), SGNW, 0), box((x - .3, -.352, 6.7), (2.0, .01, .16), SGNW, 0), box((x, -.352, 6.25), (.1, .01, .4), SGNW, 0)) for x in (-2.6, 2.0)]; D('gantry', ao=.3)
 box((0, -.75, 2.55), (2.6, 1.5, .14), SLAB, .015); box((0, -1.49, 2.55), (2.64, .04, .2), PNT, .006); [tube([(x, -1.35, .16), (x, -1.35, 2.5)], .045, GRY, 8) for x in (-1.15, 1.15)]; box((0, -.7, .08), (2.6, 1.4, .16), SLAB, .015); box((0, -1.55, .0), (2.6, .36, .1), SLAB, .01); D('canopy', ao=.5)
 me = bpy.data.meshes.new('aw'); bm = bmesh.new(); pr = [(0, 3.0), (-1.15, 2.42), (-1.15, 2.2)]; n = 8
 for i in range(n):
@@ -58,7 +64,7 @@ for o in DONE:
     for x in DONE: x.hide_render = x is not o
     vpbr([o], ao=o['ao'], samples=64, ground=o.name in ('canopy', 'stoop'), smooth=1)
 for o in DONE: o.hide_render = False
-out = list(DONE); LIM = dict(balc_iron=40, balc_stone=45, balc_bars=40, balc_solid=40, balc_closed=70, canopy=44, awning=40, ac=24)
+out = list(DONE); LIM = dict(balc_iron=40, balc_stone=45, balc_bars=40, balc_solid=40, balc_closed=70, canopy=44, awning=40, ac=24, balc_glass=60, guardrail=50, gantry=160)
 # far versions are built, not reduced: a few clean boxes
 exported = []
 def far(n, parts):
@@ -67,6 +73,7 @@ def far(n, parts):
     done(n + '_far', 'parts', ao=0)
 far('balc_bars', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP + .03, .55), (W, .03, .85), GRY)]); far('balc_solid', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP / 2, .48), (W, DP, 1.0), PNT)]); far('balc_closed', [((0, -DP / 2, .45), (W, DP, 1.1), PNT), ((0, -DP / 2, 1.72), (W - .04, DP - .03, 1.42), GLZ), ((0, -DP / 2, 2.5), (W, DP, .1), PVC)])
 far('balc_iron', [((0, -DP / 2, -.1), (W, DP, .22), STN), ((0, -DP + .06, .55), (W, .03, .8), GRY)]); far('balc_stone', [((0, -DP / 2, -.1), (W, DP, .22), STN), ((0, -DP + .1, .5), (W, .16, 1.0), STN)])
+far('balc_glass', [((0, -DP / 2, -.09), (W, DP, .16), SLAB), ((0, -DP + .03, .55), (W, .03, .9), GLS)]); far('gantry', [((sg * 6.2, 0, 3.2), (.26, .26, 6.4), GRY) for sg in (1, -1)] + [((0, 0, 6.5), (12.4, .3, .5), GRY), ((-2.6, -.32, 6.7), (3.4, .05, 1.7), SGNB), ((2.0, -.32, 6.7), (3.4, .05, 1.7), SGNB)])
 new = [o for o in DONE if o not in out]
 for o in new:
     for x in DONE: x.hide_render = x is not o

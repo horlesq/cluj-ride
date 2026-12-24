@@ -104,7 +104,7 @@ for x in (-.85, .85): box((x, 0, .2), (.07, .42, .4), DGREY, .01)
 [box((0, -.19 + i * .095, .43), (1.95, .075, .045), MAHO, .008) for i in range(5)]; done('bench_flat')
 lathe([(.2, 0), (.21, .85), (.23, .87), (.23, .9), (.17, .9), (.16, .75)], DGREY, 18); done('bin_dark')
 box((0, 0, .32), (1.1, .55, .62), DGREY, .02); [ball((rng.uniform(-.45, .45), rng.uniform(-.18, .18), .68 + rng.uniform(0, .18)), rng.uniform(.1, .19), rng.choice([LEAF, LEAF2]), (1, 1, .9), 1) for _ in range(22)]; done('planter_dark')
-lathe([(.12, 0), (.12, .3), (.085, .35), (.07, 7.6)], DGREY, 10); done('wire_pole')
+lathe([(.19, 0), (.17, .3), (.15, .35), (.1, 7.9)], mat('polec', '#a3a29c', .9), 10); done('wire_pole')
 ball((0, 0, 5.72), .055, LED, (1, 1, 1.3), 1); tube([(0, 0, 5.78), (0, 0, 5.95)], .012, BLACK, 4, 1); done('bulb')
 RO1, RO2, RO3, EUB, EUY = mat('ro1', '#0a2f8f', .8), mat('ro2', '#f2c500', .8), mat('ro3', '#c4122b', .8), mat('eub', '#0b3a9e', .8), mat('euy', '#f7cf12', .7)
 def cloth(x0, w, z0, z1, m, y=0): 

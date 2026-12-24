@@ -42,6 +42,8 @@ def feats(known):
 CORE_mask = np.array([CORE_P.contains(Point(x, z)) for x, z in zip(X, Z)], float); osm = np.isfinite(Y); f_ = ROOT / 'raw/mly/final.json'; meas = json.loads(f_.read_text()) if f_.exists() else {}
 for i, b in enumerate(B):      # heights measured in street photos (tools/mly_apply.py) teach it too
     if not osm[i] and 'wall' in meas.get(str(b[0]), {}): Y[i] = max(1, round((meas[str(b[0])]['wall'] - .6) / (4.2 if CORE_mask[i] else 3.0)))
+import fixes      # storeys counted by eye in street photos go before everything else
+seen_ = np.array([(q.get('lv') if fixes.witnessed(q) else None) or np.nan for b in B for q in [fixes.FIX['buildings'].get(str(b[0]), {})]], float); Y = np.where(np.isfinite(seen_), seen_, Y); print('counted by eye', int(np.isfinite(seen_).sum()))
 has = np.isfinite(Y); print('recorded', osm.sum(), 'measured', (has & ~osm).sum()); fold = (np.floor(X / 300) * 7 + np.floor(Z / 300) * 13).astype(int) % 5; P = np.full(len(X), np.nan)
 from sklearn.ensemble import HistGradientBoostingClassifier, ExtraTreesRegressor
 class Model:
