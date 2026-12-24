@@ -9,7 +9,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 ```
 
-Controls: `W`/`S` pedal and brake, `A`/`D` steer, `Shift` sprint, `Shift`+`S` in a bend skids, `Space` hop, `E` courier job, `B` bell, `C` camera, `M` map, `R` reset, `Esc` menu,
+Controls: `W`/`S` pedal and brake, `A`/`D` steer, `Shift` sprint, `Shift`+`S` in a bend skids, `Space` hop, hold `Q` wheelie, `V` change vehicle (bike, e-bike, e-scooter, motorcycle), `E` courier job, `B` bell, `C` camera, `M` map, `R` reset, `Esc` menu,
 drag to look around. Gamepad and touch work too. URL options: `?q=low|medium|high`, `?x=..&z=..&h=..` (metres from Piata Unirii, heading in radians), `?auto` skips the start screen, `?fixed` turns off automatic resolution.
 
 ## Rebuilding things
@@ -26,7 +26,7 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 | CC0 assets | `python3 tools/fetch_assets.py`, then again with `--people` | `raw/ph`, `raw/dl` |
 | Textures | `.venv/bin/python tools/textures.py`, then `tools/lite.py` for phones | `public/tex`, `public/tex/lo` |
 | Facades | `tools/bl.sh facades.py` | `public/tex/fac_*.webp` |
-| Models | `tools/bl.sh people.py build`, `bike.py` (player's Cluj Bike and the parked one), `cars.py`, `props.py`, `details.py` (people first) | `build/people`, `build/models` |
+| Models | `tools/bl.sh people.py build`, `bike.py` (player's Cluj Bike and the parked one), `rides.py` (e-scooter, motorcycle), `cars.py`, `props.py`, `details.py` (people first) | `build/people`, `build/models` |
 | Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
 
 `tools/tiles.py i,j` and `node tools/cook.mjs i,j` do single tiles. Python: numpy shapely scipy tifffile imagecodecs mapbox-earcut pillow rasterio osmium scikit-learn. Blender 4.5 runs in the `cluj-blender` image (`tools/docker/blender`).
@@ -82,7 +82,7 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/transit.js` | CTP lines on their real routes, stops, displays, departure board |
 | `src/market.js`, `src/gen/market.js` | Christmas market on Piața Unirii, 20 Nov to 6 Jan (`?xmas=1` or `0` to force it) |
 | `src/audio.js` | recorded sounds shaped by speed, ground and surroundings |
-| `src/bike.js`, `physics.js` | riding model with hills and e-bike, collisions (Rapier) |
+| `src/bike.js`, `physics.js` | riding model with hills, wheelies and four vehicles (`RIDES`), collisions (Rapier) |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
 | `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
 
