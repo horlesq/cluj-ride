@@ -24,37 +24,52 @@ class Ring { // N x N tiles in one repeating texture: tile (i, j) sits at (i mod
 }
 
 export class Tiles {
-  /** use: list of { add(tile), remove(tile) } for everything that lives on tiles */
-  constructor(city, scene, renderer, q, mats, use) {
-    Object.assign(this, { city, scene, q, mats, use }); this.S = city.tile; this.R = q.tiles; this.n = 2 * q.tiles + 1; this.live = new Map(); this.wait = new Map(); this.done = []; this.c = null; [this.i0, this.j0, this.i1, this.j1] = city.tiles;
+  /** use: list of { add(tile) or parts(tile) -> small jobs, remove(tile) } for everything that lives on tiles; phys: collisions, only for the tiles around the rider */
+  constructor(city, scene, renderer, q, mats, use, phys) {
+    Object.assign(this, { city, scene, q, mats, use, phys }); this.near = 1; this.first = []; this.jobs = []; this.dirty = false; this.loose = 0; this.making = null; this.hot = []; this.bytes = 0; this.S = city.tile; this.R = q.tiles; this.n = 2 * q.tiles + 1; this.live = new Map(); this.wait = new Map(); this.done = []; this.c = null; [this.i0, this.j0, this.i1, this.j1] = city.tiles;
     this.light = new Ring(renderer, this.n, q.lightPx, THREE.HalfFloatType, U.uLight); this.paint = new Ring(renderer, this.n, q.paintPx, THREE.UnsignedByteType, U.uSplat); U.uLB.value.set(0, 0, 1 / (this.n * this.S), 1 / (this.n * this.S));
     this.workers = []; this.turn = 0; this.idle = 0; // on phones a worker is closed when it has nothing to do: that gives its memory back
     this.worker = (k) => (this.workers[k] ??= (() => { const w = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => this.got(data); w.onerror = (e) => console.error('tile worker', e.message); return w; })());
   }
   inside(i, j) { return i >= this.i0 && i < this.i1 && j >= this.j0 && j < this.j1; }
   got(d) { const w = this.wait.get(d.id); if (!w) return; if (d.error) { console.error('tile', d.id, d.error); this.wait.delete(d.id); this.failed = performance.now(); return; } this.done.push(d); }
-  loaded(x, z) { return this.live.has(`${Math.floor(x / this.S)}_${Math.floor(z / this.S)}`); }
+  loaded(x, z) { return !!this.live.get(`${Math.floor(x / this.S)}_${Math.floor(z / this.S)}`)?.hard; }
+  /** all tiles around this place are there and solid */
+  ready(x, z) { const i = Math.floor(x / this.S), j = Math.floor(z / this.S); for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) if (this.inside(u, v) && !this.live.get(`${u}_${v}`)?.hard) return false; return true; }
   get busy() { return this.wait.size; }
 
-  /** once per frame: which tiles are needed, take in at most `max` finished ones */
-  update(x, z, max = 1) {
+  /** once per frame: which tiles are needed; work on new ones for a few milliseconds (hurry: the screen is covered, take longer) */
+  update(x, z, hurry = false) {
+    for (const o of this.hot) o.frustumCulled = true; this.hot.length = 0; this.bytes = 0;
     const S = this.S, i = Math.floor(x / S), j = Math.floor(z / S), c = this.c; let moved = !c;
-    if (c && (i !== c[0] || j !== c[1])) { const m = Math.max(Math.abs(x - (c[0] + .5) * S), Math.abs(z - (c[1] + .5) * S)); moved = m > S / 2 + 45 || max > 1; } // not back and forth at a border
+    if (c && (i !== c[0] || j !== c[1])) { const m = Math.max(Math.abs(x - (c[0] + .5) * S), Math.abs(z - (c[1] + .5) * S)); moved = m > S / 2 + 45 || hurry; } // not back and forth at a border
     if (moved || this.failed && performance.now() - this.failed > 4000) {
       if (moved) this.c = [i, j]; this.failed = 0; const [a, b] = this.c, R = this.R, want = []; for (let u = a - R; u <= a + R; u++) for (let v = b - R; v <= b + R; v++) if (this.inside(u, v)) want.push([u, v]); const keep = new Set(want.map((t) => t.join('_')));
-      for (const [k, t] of this.live) if (!keep.has(k)) this.remove(k, t); for (const k of this.wait.keys()) if (!keep.has(k)) this.wait.delete(k); this.done = this.done.filter((d) => keep.has(d.id));
+      for (const [k, t] of this.live) if (!keep.has(k)) this.remove(k, t); if (this.making && !keep.has(this.making.key)) { this.remove(this.making.key, this.making); this.making = null; this.jobs.length = 0; } if (moved) this.solid(); for (const k of this.wait.keys()) if (!keep.has(k)) this.wait.delete(k); this.done = this.done.filter((d) => keep.has(d.id));
       want.sort((p, q) => Math.hypot((p[0] + .5) * S - x, (p[1] + .5) * S - z) - Math.hypot((q[0] + .5) * S - x, (q[1] + .5) * S - z)); for (const [u, v] of want) { const id = `${u}_${v}`; if (this.live.has(id) || this.wait.has(id)) continue; this.wait.set(id, 1); this.worker(this.turn++ % this.q.workers).postMessage({ id, url: new URL(ver(`data/t/${id}.bin`), document.baseURI).href, size: S, base: this.city.base, ln: this.q.lightPx, sp: this.q.paintPx, lite: !!this.q.lite, night: NIGHT, xmas: XMAS }); }
     }
     if (this.wait.size) this.idle = 0; else if (this.q.lite && this.workers.length && ++this.idle > 90) { for (const w of this.workers) w?.terminate(); this.workers = []; }
-    for (let k = 0; k < max && this.done.length; k++) { const d = this.done.shift(); if (this.wait.delete(d.id)) this.add(d); }
+    const end = performance.now() + (hurry ? 40 : 3); while (this.work(hurry) && performance.now() < end && (hurry || this.bytes < 1e6));
   }
+  /** one small job: collisions before everything else, then the tile that is being built, then the next one */
+  work(hurry) { // a step of the physics takes longer the more has changed: a few steps with little are better than one with everything
+    if (this.first.length && (hurry || this.loose < 3)) { this.first.shift()(); this.loose++; } else if (this.dirty || this.loose) { this.loose = 0; this.dirty = this.phys.settle(hurry ? 1e9 : 500); if (!this.first.length && !this.dirty) for (const t of this.live.values()) t.hard = t.solid; } else if (this.jobs.length) this.jobs.shift()(); else if (this.done.length) { const d = this.done.shift(); if (this.wait.has(d.id)) this.add(d); } else return false; return true;
+  }
+  /** Collision shapes only around the rider: one step of the physics takes as long as there are shapes, near or far. */
+  solid() {
+    for (const t of this.live.values()) { const on = Math.max(Math.abs(t.i - this.c[0]), Math.abs(t.j - this.c[1])) <= this.near; if (on === !!t.solid) continue; t.solid = on; this.dirty = true; if (on) { for (const f of this.phys.parts(t)) this.first.push(f); if (this.R <= 1) t.walls = t.box = t.post = null; } else { t.hard = false; this.phys.drop(t); } }
+  }
+  /** for the fast-forward test, which rides on without loading anything: everything solid at once, and back */
+  solidAll(on) { this.near = on ? 99 : 1; this.solid(); while (this.first.length || this.dirty || this.loose) this.work(true); }
   add(d) {
-    const [i, j] = d.id.split('_').map(Number), t = { ...d, i, j, key: d.id, group: new THREE.Group() }, S = this.S, s = 1 / Q; t.group.position.set(...d.O); t.group.scale.setScalar(s); t.group.updateMatrixWorld(true); this.light.put(i, j, d.light); this.paint.put(i, j, d.paint);
-    for (const q of d.geos) { this.mesh(t, q, this.mats[q.mat]); }
-    t.ground = new TileGround(d.O, S, d.h, d.surf, d.decks); this.city.ground.set(i, j, t.ground); this.scene.add(t.group); this.live.set(d.id, t); for (const u of this.use) u.add?.(t); t.geos = t.light = t.paint = null;
+    const [i, j] = d.id.split('_').map(Number), t = this.making = { ...d, i, j, key: d.id, group: new THREE.Group() }, S = this.S, s = 1 / Q, J = this.jobs; t.group.position.set(...d.O); t.group.scale.setScalar(s); t.group.updateMatrixWorld(true); this.scene.add(t.group);
+    J.push(() => { this.light.put(i, j, d.light); this.paint.put(i, j, d.paint); t.light = t.paint = d.light = d.paint = null; }, () => { t.ground = new TileGround(d.O, S, d.h, d.surf, d.decks); this.city.ground.set(i, j, t.ground); });
+    for (const q of d.geos) J.push(() => this.mesh(t, q, this.mats[q.mat])); for (const u of this.use) if (u.parts) J.push(...u.parts(t)); else if (u.add) J.push(() => u.add(t));
+    J.push(() => { t.geos = d.geos = null; this.making = null; this.wait.delete(t.key); this.live.set(t.key, t); this.solid(); });
   }
-  mesh(t, q, m) { const g = geometry(q), o = q.lines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.castShadow = !!q.shadow; o.receiveShadow = !q.lines; if (m.depthMat) o.customDepthMaterial = m.depthMat; o.renderOrder = q.order || 0; o.matrixAutoUpdate = false; o.name = q.mat; t.group.add(o); o.updateMatrixWorld(true); }
-  remove(k, t) { for (const u of this.use) u.remove?.(t); this.scene.remove(t.group); for (const o of t.group.children) o.geometry.dispose(); this.city.ground.set(t.i, t.j, null); this.live.delete(k); }
+  mesh(t, q, m) { const g = geometry(q), o = q.lines ? new THREE.LineSegments(g, m) : new THREE.Mesh(g, m); o.castShadow = !!q.shadow; o.receiveShadow = !q.lines; if (m.depthMat) o.customDepthMaterial = m.depthMat; o.renderOrder = q.order || 0; o.matrixAutoUpdate = false; o.name = q.mat; t.group.add(o); o.updateMatrixWorld(true);
+    o.frustumCulled = false; this.hot.push(o); for (const k in g.attributes) this.bytes += g.attributes[k].array?.byteLength || 0; } // drawn once even when out of sight: its data goes to the graphics card now, and not when the rider turns round
+  remove(k, t) { if (t.solid) { this.phys.drop(t); this.dirty = true; t.solid = t.hard = false; } for (const u of this.use) u.remove?.(t); this.scene.remove(t.group); for (const o of t.group.children) o.geometry.dispose(); this.city.ground.set(t.i, t.j, null); this.live.delete(k); }
 }
 
 /** The view beyond the loaded tiles: coarse ground with satellite colours, simple buildings, and the hills around the city. */

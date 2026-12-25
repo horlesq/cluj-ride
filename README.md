@@ -99,6 +99,8 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 Examples: `tools/gpu.sh "shot:name:x,z,heading,camera"`, `CAP=1 SIZE=1920x1080 tools/gpu.sh "ride:name:x,z,heading,seconds"`, `tools/gpu.sh "js:name:__ride.sim(600)"`.
 `window.__ride.auto = true` makes the bike take courier jobs by itself; `__ride.sim(seconds)` fast-forwards. `tools/audit.js` lists streets with something solid in the way.
 
+Slow frames: `CAP=1 SIZE=1920x1080 tools/gpu.sh "js:a:$(tr '\n' ' ' < tools/cross.js)"` rides straight through five tile borders and counts them; `DIST=dist2` tests another build in the same way. `tools/rays.js` compares the collision shapes after a long ride with those of a fresh start.
+
 Memory: `MEM=1 TOUCH=1 SIZE=390x750 tools/gpu.sh "js:a:1"` prints the memory after each loading step; `tools/webkit.sh` does the same in Safari's engine. Phones use `low` with half-size textures; if the page was killed while loading or in the first two minutes, the next visit uses `tiny` (city centre only).
 
 Credits and licences: `public/credits.html`.
