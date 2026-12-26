@@ -64,6 +64,8 @@ gl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, vec3( 1., .87, .69 ), s
 
 /** Layers of equal square images stacked in one strip -> array texture. */
 export const arrayTexture = (im, { srgb = false, aniso = 8 } = {}) => finish(new THREE.DataArrayTexture(im.data, im.width, im.width, im.height / im.width), srgb, aniso);
+/** The same with one channel: depth of the facade pictures. */
+export function heightTexture(im) { const n = im.width * im.height, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = im.data[i * 4]; const t = finish(new THREE.DataArrayTexture(d, im.width, im.width, im.height / im.width), false, 1); t.format = THREE.RedFormat; t.unpackAlignment = 1; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; }
 function finish(t, srgb, aniso) {
   t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; // free the CPU copy

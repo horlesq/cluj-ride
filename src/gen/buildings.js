@@ -80,6 +80,7 @@ export function buildBuildings(t, q, geo = true) {
     if (b.k === 'canopy') { canopy(b, top); continue; }
     rings.forEach((r) => { for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; colliders.push(r[i], r[i + 1], r[j], r[j + 1], b.y - 2, top); } });
     T.age = Math.round(255 * h(62) ** 2 * (b.k === 'core' || b.k === 'mid' ? 1 : b.k === 'church' || b.k === 'stone' ? .8 : .7)); // how stained the plaster is
+    if (b.gc && !b.fw?.length) { const k = Math.max(1, Math.min(b.lv - 1 || 1, Math.round(b.gc[0] / 100 / b.fh))); b.gc = [k * b.fh * 100, ...b.gc.slice(1)]; } // the band over the ground floor sits at a floor line, never across windows
     if (b.hide) continue; if (b.gl) { b.k = 'public'; b.mw = b.st = b.en = null; }
     const S = style(b, h), seed = h(9), k = b.nw ? 1 : .94 + h(10) * .12, c = (b.cc ? pale(b.c) : b.nw ? rgb(b.c) : warm(rgb(b.c))).map((x) => x * k), fh = S.one ? b.wh - .4 : b.fh, lv = S.one ? 1 : b.lv, fancy0 = b.nw ? !b.f : b.k === 'core' || b.k === 'public' || b.k === 'church' || (b.k === 'mid' && h(1) < .55 && !b.lk?.up), fancy = fancy0 && !b.lk?.plain;
     const trim = b.k === 'stone' || b.k === 'church' ? c.map((x) => x * .9) : c.map((x) => x * .55 + .33); let doorDone = !!b.en;

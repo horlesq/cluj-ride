@@ -4,6 +4,7 @@ import { Q } from './gen/buildings.js';
 import { ver } from './data.js';
 import { U, NIGHT } from './shading.js';
 import { XMAS } from './market.js';
+import CODE from './tile-worker.js?worker&url';
 
 // The city is cut into square tiles. The ones around the rider are loaded in full by a worker (src/tile-worker.js) and dropped again when they are
 // far away; the light map and the painted ground live in two "ring" textures that hold exactly the loaded tiles.
@@ -29,7 +30,8 @@ export class Tiles {
     Object.assign(this, { city, scene, q, mats, use, phys }); this.near = 1; this.first = []; this.jobs = []; this.dirty = false; this.loose = 0; this.making = null; this.hot = []; this.bytes = 0; this.S = city.tile; this.R = q.tiles; this.n = 2 * q.tiles + 1; this.live = new Map(); this.wait = new Map(); this.done = []; this.c = null; [this.i0, this.j0, this.i1, this.j1] = city.tiles;
     this.light = new Ring(renderer, this.n, q.lightPx, THREE.HalfFloatType, U.uLight); this.paint = new Ring(renderer, this.n, q.paintPx, THREE.UnsignedByteType, U.uSplat); U.uLB.value.set(0, 0, 1 / (this.n * this.S), 1 / (this.n * this.S));
     this.workers = []; this.turn = 0; this.idle = 0; // on phones a worker is closed when it has nothing to do: that gives its memory back
-    this.worker = (k) => (this.workers[k] ??= (() => { const w = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => this.got(data); w.onerror = (e) => console.error('tile worker', e.message); return w; })());
+    this.code = CODE; if (import.meta.env.PROD) fetch(CODE).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => { this.code = URL.createObjectURL(b); }).catch(() => {}); // kept: phones start workers again and again, and after an update of the site the old file is gone
+    this.worker = (k) => (this.workers[k] ??= (() => { const w = new Worker(this.code, { type: 'module' }); w.onmessage = ({ data }) => this.got(data); w.onerror = (e) => console.error('tile worker', e.message); return w; })());
   }
   inside(i, j) { return i >= this.i0 && i < this.i1 && j >= this.j0 && j < this.j1; }
   got(d) { const w = this.wait.get(d.id); if (!w) return; if (d.error) { console.error('tile', d.id, d.error); this.wait.delete(d.id); this.failed = performance.now(); return; } this.done.push(d); }
