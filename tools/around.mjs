@@ -1,0 +1,9 @@
+// A rider standing still in the lane for two minutes: how many cars get past, how long is the queue, and is the rider ever touched? node tools/around.mjs
+import { world } from './headless.mjs';
+const W = await world({ seed: 1 }), T = W.traffic, b = W.bike; let tot = 0, hits = 0;
+for (const [n, x, z] of [['Buna Ziua', 683, 2229], ['Marasti', 2007, -960], ['Manastur', -2476, 1630], ['Zorilor', -226, 1668], ['Gheorgheni', 2226, 415], ['Gruia', -1000, -850], ['Unirii', 0, 60], ['Gara', -224, -1500]]) {
+  await W.place(x, z); W.sim(3); const X = b.pos.x, Z = b.pos.z, r = W.city.net.road(X, Z, 20); W.hits.length = W.log.length = 0; const seen = new Map(), past = new Set(), swung = new Set(); let q = 0, k = 0, near = 9, longest = 0, moved = 0;
+  W.sim(120, () => { moved = Math.max(moved, Math.hypot(b.pos.x - X, b.pos.z - Z)); b.v = b.u = 0; b.pos.x = X; b.pos.z = Z; for (const c of T.cars) if (c.on) { const dx = X - c.x, dz = Z - c.z, f = dx * Math.sin(c.h) + dz * Math.cos(c.h), s = Math.abs(dx * Math.cos(c.h) - dz * Math.sin(c.h)); if (s < 5 && Math.abs(f) < 30) { if (f < 0 && seen.get(c) > 0) past.add(c); seen.set(c, f); } else seen.delete(c); near = Math.min(near, Math.max(Math.abs(f) - c.L, s - c.W)); if (c.go !== null && c.go !== undefined && Math.abs(c.off) > .4) swung.add(c); if (c.v < .2 && Math.hypot(dx, dz) < 40) q++; longest = Math.max(longest, c.jam || 0); } k++; });
+  tot += past.size; hits += W.log.length; console.log(`${n}: ${r?.r.t} ${r?.r.w} m, rider ${Math.hypot(r.x - X, r.z - Z).toFixed(1)} m from its middle; cars past ${past.size}, swung out ${swung.size}, standing within 40 m ${(q / k).toFixed(1)}, longest wait ${longest.toFixed(0)} s, closest ${near.toFixed(2)} m, touched ${W.hits.length} (${[...new Set(W.hits.map((q) => q[2].kind || "bus"))]}), falls ${W.log.length}`);
+}
+console.log(`ALL cars past ${tot}, falls ${hits}`);
