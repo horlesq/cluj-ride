@@ -104,3 +104,15 @@ Slow frames: `CAP=1 SIZE=1920x1080 tools/gpu.sh "js:a:$(tr '\n' ' ' < tools/cros
 Memory: `MEM=1 TOUCH=1 SIZE=390x750 tools/gpu.sh "js:a:1"` prints the memory after each loading step; `tools/webkit.sh` does the same in Safari's engine. Phones use `low` with half-size textures; if the page was killed while loading or in the first two minutes, the next visit uses `tiny` (city centre only).
 
 Credits and licences: `public/credits.html`.
+
+## Testing traffic without a GPU
+
+`tools/headless.mjs` runs the streets, traffic, people, buses, bike and collisions of `src/` in plain Node, about 25 times faster than real time and with the same random numbers every time. `SRC=<folder>` tests another version of the code (a copy inside the repo, so that it finds `node_modules`).
+
+| Script | Question |
+|---|---|
+| `node tools/beside.mjs` | Rider in front of, beside and at the corner of a car: does the car wait, get past, or touch them? |
+| `node tools/around.mjs` | Rider standing in the lane: do cars drive around? |
+| `node tools/pullout.mjs` | Rider at 22 to 108 km/h on a main street: do cars pull out in front of them? |
+| `node tools/streets.mjs` | Queues, overlapping cars, jumps, people on the road, in 8 places |
+| `node tools/rides.mjs moto 240 3` | Self-rides with courier jobs: stuck spots, falls, lost jobs |
