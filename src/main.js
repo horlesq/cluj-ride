@@ -4,7 +4,7 @@ import { Grass } from './grass.js';
 import { Birds } from './birds.js';
 import { Market, XMAS } from './market.js';
 import { loadCity, onProgress, track, imageData, ver } from './data.js';
-import { U, setupLight, arrayTexture, NIGHT } from './shading.js';
+import { U, setupLight, arrayTexture, heightTexture, NIGHT } from './shading.js';
 import { tileMaterials, farMaterials } from './materials.js';
 import { Tiles, Far } from './tiles.js';
 import { Roads } from './roads.js';
@@ -36,7 +36,7 @@ async function main() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = NIGHT ? 1.05 : .78; const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .25, 17000);
   // pictures one after another, straight into the array the graphics card gets, then forgotten: decoding them all at once took over a gigabyte
   onProgress((f) => bar(f * .7)); const dir_ = q.lite ? 'tex/lo/' : 'tex/', o = { aniso: q.aniso }, send = (t) => { renderer.initTexture(t); return t; }, tex = {}, cityP = loadCity(), models = Promise.all(['bike', 'rider', 'cars', 'props', 'landmarks', 'details', 'clujbike', 'fleet', 'parts', 'signs', 'church', 'stadium', 'monuments', 'rides', ...(XMAS ? ['market'] : [])].map(load));
-  const pictures = (async () => { for (const [k, n, srgb] of [['surfAlb', 'surf_alb', true], ['surfNor', 'surf_nor'], ['facAlb', 'fac_alb', true], ['facNor', 'fac_nor'], ['facMsk', 'fac_msk']]) tex[k] = send(arrayTexture(await track(imageData(`${dir_}${n}.webp`)), { ...o, srgb }));
+  const pictures = (async () => { for (const [k, n, srgb] of [['surfAlb', 'surf_alb', true], ['surfNor', 'surf_nor'], ['facAlb', 'fac_alb', true], ['facNor', 'fac_nor'], ['facMsk', 'fac_msk']]) tex[k] = send(arrayTexture(await track(imageData(`${dir_}${n}.webp`)), { ...o, srgb })); if (q.parallax) tex.facH = send(heightTexture(await track(imageData('tex/fac_h.webp'))));
     [tex.far, tex.hills] = await Promise.all([q.lite ? 'far_lo' : 'far', 'hills'].map((n) => track(new THREE.TextureLoader().loadAsync(ver(`data/${n}.webp`))))); for (const t of [tex.far, tex.hills]) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; } })();
   const city = await cityP, [gBike, gRider, gCars, gProps, gLand, gDet, gPark, gFleet, gParts, gSigns, gChurch, gStadium, gMon, gRides, gMarket] = await models; await pictures; bar(.7, 'Drawing the hills'); await breathe();
   setupLight(city); initMaterials(); city.net = new Roads(city); const sky = buildSky(scene, renderer, q), mats = tileMaterials(tex, q), far = new Far(city, scene, city.far, farMaterials(tex.far, tex.hills, city.bounds)); city.far = null; bar(.76, 'Growing the trees'); await breathe(); const trees = await buildTrees(city, scene, renderer, q);

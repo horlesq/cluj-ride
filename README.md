@@ -25,7 +25,7 @@ Everything in `public/` is generated and committed. Raw downloads go to `raw/`, 
 | Furniture (40 s, always after the map build) | `node tools/cook.mjs` | `public/data/t/<i>_<j>.bin`, closes blocked streets in `city.bin` |
 | CC0 assets | `python3 tools/fetch_assets.py`, then again with `--people` | `raw/ph`, `raw/dl` |
 | Textures | `.venv/bin/python tools/textures.py`, then `tools/lite.py` for phones | `public/tex`, `public/tex/lo` |
-| Facades | `tools/bl.sh facades.py` | `public/tex/fac_*.webp` |
+| Facades | `tools/bl.sh facades.py`, then `.venv/bin/python tools/heights.py` (their depth, without compression noise) | `public/tex/fac_*.webp` |
 | Models | `tools/bl.sh people.py build`, `bike.py` (player's Cluj Bike and the parked one), `rides.py` (e-scooter, motorcycle), `cars.py`, `props.py`, `details.py` (people first) | `build/people`, `build/models` |
 | Packing | `npx gltfpack -i build/models/X.glb -o public/models/X.glb -cc -kn -kv -vp 14 -vtf -vc 8 -vn 8` (people: `-vp 14 -vt 12`) | `public/models` |
 
