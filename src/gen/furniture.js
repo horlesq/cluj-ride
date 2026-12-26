@@ -68,6 +68,16 @@ export function furnish(city, t, G, blds) {
   const trees = []; for (let i = 0; i < t.trees.length; i += 5) { const x = t.trees[i] + t.O[0], z = t.trees[i + 1] + t.O[2]; if (free(x, z, .75)) continue; trees.push(...t.trees.slice(i, i + 5)); post(x, z, .07 + .017 * t.trees[i + 2], 3); }
   return { items, solids, signs, wires, fences, trees, nums };
 }
+/** on the part of a street or yard road where cars drive, more than `edge` metres from its side (bridges and tunnels do not count) */
+const carriageway = (t, G, x, z, edge) => { if (G.kind(x, z) !== 1 || G.deck(x, z) > -1e8) return false; const r = roadAt(t, x, z, (q) => CAR.has(q.t) && !q.b && !(q.ly < 0)); return !!r && r.d < r.w / 2 - edge; };
+/** Takes away what ended up inside a building (also one of the next tile) or on the carriageway, together with its collision shape. */
+export function tidy(F, t, G, house, gone) {
+  const KEEP = /^(chimney|dormer|antenna|roof_|balc|canopy|awning|ac$|wall_dish|stoop|stair|porch|bulb|shelter|manhole|bump|gantry|lift_gate|railing|barrier|car_|tennis_net|pylon|goal|hoop)/, OUT = /^(bush|flowers|lamp_|bench|bin|planter|pot|stolp|sign_|wire_pole|pole_lamp|power_pole|clujbike|dock|utilbox)/, out = new Set(), k = (x, z) => `${x.toFixed(2)},${z.toFixed(2)}`;
+  for (const n in F.items) if (!KEEP.test(n)) F.items[n] = F.items[n].filter((a) => { const bad = house(a[0], a[2]) || OUT.test(n) && carriageway(t, G, a[0], a[2], .25); if (bad) { out.add(k(a[0], a[2])); gone[n] = (gone[n] || 0) + 1; } return !bad; });
+  const trees = []; for (let i = 0; i < F.trees.length; i += 5) { const x = F.trees[i] + t.O[0], z = F.trees[i + 1] + t.O[2]; if (house(x, z) || carriageway(t, G, x, z, .1)) { out.add(k(x, z)); gone.tree = (gone.tree || 0) + 1; } else trees.push(...F.trees.slice(i, i + 5)); } F.trees = trees;
+  F.fences = F.fences.filter(([, , ax, az, bx, bz]) => { if (Math.hypot(bx - ax, bz - az) > 14) return true; const at = (q) => [ax + (bx - ax) * q, az + (bz - az) * q], bad = [.25, .5, .75].every((q) => house(...at(q))) || [.3, .5, .7].every((q) => carriageway(t, G, ...at(q), .4)); if (bad) { const x = (ax + bx) / 2, z = (az + bz) / 2; for (const u of [-.01, 0, .01]) for (const v of [-.01, 0, .01]) out.add(k(x + u, z + v)); gone.fence = (gone.fence || 0) + 1; } return !bad; });
+  F.solids = F.solids.filter((s) => !out.has(k(s[0], s[2]))); return F;
+}
 const pick = (a, r) => a[Math.min(a.length - 1, r * a.length | 0)];
 export function roadAt(city, x, z, ok = (r) => CAR.has(r.t) && r.t !== 'service') { let b = 1e9, o = null; for (const r of city.roads) { if (!ok(r)) continue; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], dx = r.p[i] - ax, dz = r.p[i + 1] - az, L = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / L)), qx = ax + dx * t, qz = az + dz * t, d = (qx - x) ** 2 + (qz - z) ** 2; if (d < b) { const l = Math.sqrt(L), nx = -dz / l, nz = dx / l; b = d; o = { r, w: r.w, x: qx, z: qz, nx, nz, s: (x - qx) * nx + (z - qz) * nz < 0 ? -1 : 1, h: Math.atan2(dx, dz) }; } } } if (o) o.d = Math.sqrt(b); return o; }
 
@@ -97,7 +107,7 @@ function fenceRuns(t, G, free, solids) {
   for (const [k, h, p] of t.fences) for (let i = 2; i < p.length; i += 2) {
     const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az, n = Math.max(1, Math.round(Math.hypot(dx, dz) / 2.2)); let run = null;
     const flush = (e) => { if (run === null) return; const s = run; run = null; const x0 = ax + dx * s, z0 = az + dz * s, x1 = ax + dx * e, z1 = az + dz * e, L = Math.hypot(x1 - x0, z1 - z0); if (L < .5) return; out.push([k, h, x0, z0, x1, z1]); const m = Math.max(1, Math.ceil(L / 14)); for (let j = 0; j < m; j++) { const a = [x0 + (x1 - x0) * j / m, z0 + (z1 - z0) * j / m], b = [x0 + (x1 - x0) * (j + 1) / m, z0 + (z1 - z0) * (j + 1) / m], ya = G.at(...a), yb = G.at(...b), lo = Math.min(ya, yb); solids.push([(a[0] + b[0]) / 2, lo - .3, (a[1] + b[1]) / 2, Math.atan2(x1 - x0, z1 - z0), Math.max(.06, W[k] / 2), (h + .7 + Math.abs(ya - yb)) / 2, L / m / 2]); } };
-    for (let j = 0; j < n; j++) { const c = (j + .5) / n; if (free(ax + dx * c, az + dz * c, 1)) flush(j / n); else run ??= j / n; } flush(1);
+    for (let j = 0; j < n; j++) { const c = (j + .5) / n; if (free(ax + dx * c, az + dz * c, 1) || carriageway(t, G, ax + dx * c, az + dz * c, .4)) flush(j / n); else run ??= j / n; } flush(1);
   }
   return out;
 }
