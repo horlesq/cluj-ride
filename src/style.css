@@ -4,7 +4,7 @@
 html, body { margin: 0; touch-action: manipulation; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1d1813; color: var(--ink); font-family: var(--font); user-select: none; -webkit-user-select: none; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 button, select { font: 600 15px var(--font); color: var(--ink); background: rgba(255, 255, 255, .12); border: 0; border-radius: 9px; padding: 9px 14px; cursor: pointer; }
-button:hover { background: rgba(255, 255, 255, .2); } button:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; } select option { color: #222; }
+button:hover { background: rgba(255, 255, 255, .2); } button:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; } select option { color: #222; } select { appearance: none; -webkit-appearance: none; padding-right: 34px; background: rgba(255, 255, 255, .12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fbf6ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center; }
 .go { background: var(--amber); color: #24190c; font-size: 17px; padding: 13px 24px; border-radius: 12px; } .go:hover { background: #ffbd68; } .go.alt { background: rgba(255, 255, 255, .14); color: var(--ink); } .go.alt:hover { background: rgba(255, 255, 255, .24); }
 
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: linear-gradient(#41302280, #1a140ee0 65%), #2a2018; z-index: 10; transition: opacity .5s; } #loading.see { background: linear-gradient(#1a140ea0, #1a140e10 45%, #1a140e90); }
