@@ -1,6 +1,8 @@
 # Cluj Ride
 
-Ride a bike through Cluj-Napoca in the browser, all main neighbourhoods and the hills: free roaming, courier jobs between real shops, landmarks and neighbourhoods to find.
+Play it: **https://cluj.horly.dev**
+
+Ride a bike, an e-scooter or a motorcycle through Cluj-Napoca in the browser, all main neighbourhoods and the hills: free roaming, courier jobs between real shops, landmarks and neighbourhoods to find.
 The city is generated from OpenStreetMap, GEDTM30 heights, a satellite canopy height map and 360° street photos from Panoramax; the models are made with Blender scripts and CC0 assets.
 
 ```sh
@@ -87,14 +89,9 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
 | `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, round of the day (3 deliveries in another neighbourhood each day), records per vehicle, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
 
-` bakes materials into vertex data so each model is one draw call |
-| `src/shading.js` | the shared lighting patch: baked sun shade and sky visibility everywhere, real shadows near the player |
-| `src/ground.js`, `buildings.js`, `trees.js`, `world.js` | the city; `models.js` draws many copies with two levels of detail |
-| `src/bike.js`, `physics.js` | riding model, animated rider, collisions (Rapier) |
-| `src/people.js`, `traffic.js` | pedestrians (motion capture on the GPU) and cars on the road graph |
-| `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs and landmarks, interface, synthesised sound, loop, quality settings, cameras |
-
 ## Testing on a real GPU
+
+The scripts that need a server (GPU tests, Blender, deploy) read its name and folder from `tools/host.env`; copy `tools/host.env.example`. Playing and building the game need none of this.
 
 `tools/gpu.sh` runs the built game in headless Chromium on the server's GTX 1050 (image `cluj-gpu`, `tools/docker/gpu`; its driver version must match the host).
 Examples: `tools/gpu.sh "shot:name:x,z,heading,camera"`, `CAP=1 SIZE=1920x1080 tools/gpu.sh "ride:name:x,z,heading,seconds"`, `tools/gpu.sh "js:name:__ride.sim(600)"`.
@@ -105,8 +102,6 @@ Interface: `PY=play.py tools/gpu.sh flow blocked round3 fair desk p390 p360 land
 Slow frames: `CAP=1 SIZE=1920x1080 tools/gpu.sh "js:a:$(tr '\n' ' ' < tools/cross.js)"` rides straight through five tile borders and counts them; `DIST=dist2` tests another build in the same way. `tools/rays.js` compares the collision shapes after a long ride with those of a fresh start.
 
 Memory: `MEM=1 TOUCH=1 SIZE=390x750 tools/gpu.sh "js:a:1"` prints the memory after each loading step; `tools/webkit.sh` does the same in Safari's engine. Phones use `low` with half-size textures; if the page was killed while loading or in the first two minutes, the next visit uses `tiny` (city centre only).
-
-Credits and licences: `public/credits.html`.
 
 ## Testing traffic without a GPU
 
@@ -119,3 +114,14 @@ Credits and licences: `public/credits.html`.
 | `node tools/pullout.mjs` | Rider at 22 to 108 km/h on a main street: do cars pull out in front of them? |
 | `node tools/streets.mjs` | Queues, overlapping cars, jumps, people on the road, in 8 places |
 | `node tools/rides.mjs moto 240 3` | Self-rides with courier jobs: stuck spots, falls, lost jobs |
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The data and assets in `public/` keep their own licences, listed with all sources in `public/credits.html`:
+
+- Map files (`public/data`): derived from © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Measurements and corrections taken from Panoramax and Mapillary street photos (heights, colours, fronts, `tools/fix`): CC BY-SA 4.0, by the photographers named in the credits.
+- Heights: GEDTM30, CC BY 4.0. Trees: Canopy Height Maps v2, CC BY 4.0. Contains modified Copernicus data.
+- People, textures and sounds: CC0. Walking: CMU Graphics Lab Motion Capture Database.
+
+The game is not connected to the city, CTP, Cluj Bike or any shop shown in it.

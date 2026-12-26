@@ -3,7 +3,7 @@
 #   raw/gedtm.npz   GEDTM30 bare-ground heights (OpenLandMap, CC BY 4.0), also for the hills around the city
 #   raw/dem.tif     Copernicus GLO-30 surface heights (only used to guess building heights)
 # The canopy height tiles (Meta & WRI, CC BY 4.0) are listed in tools/trees_from_canopy.py.
-# Usage: .venv/bin/python tools/fetch.py   (needs docker on horly-server for osmium-tool)
+# Usage: .venv/bin/python tools/fetch.py   (needs docker on the server in host.env for osmium-tool)
 import json, pathlib, subprocess, sys, urllib.request
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent; RAW = ROOT / 'raw'; sys.path.insert(0, str(ROOT / 'tools'))
@@ -25,8 +25,9 @@ def get(name, url):
 
 def osm():
     """osmium-tool cuts the box out, pyosmium turns it into the same JSON the Overpass API gives (geometry inline)."""
-    m = .002; host = '/home/horly/claude-work/repos/cluj-ride/raw'
-    subprocess.run(['ssh', 'horly-server', f"docker run --rm --name cluj-osmium -v {host}:/w debian:trixie-slim sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y osmium-tool >/dev/null 2>&1 && osmium extract -b {W - m},{S - m},{E + m},{N + m} -s smart --overwrite -o /w/city.osm.pbf /w/romania.osm.pbf'"], check=True)
+    from host import HOST, REPO
+    m = .002; host = REPO + '/raw'
+    subprocess.run(['ssh', HOST, f"docker run --rm --name cluj-osmium -v {host}:/w debian:trixie-slim sh -c 'apt-get -qq update >/dev/null && apt-get -qq install -y osmium-tool >/dev/null 2>&1 && osmium extract -b {W - m},{S - m},{E + m},{N + m} -s smart --overwrite -o /w/city.osm.pbf /w/romania.osm.pbf'"], check=True)
     import osmium
     loc, ways, els = {}, {}, []; hit = lambda la, lo: S <= la <= N and W <= lo <= E
     for o in osmium.FileProcessor(str(RAW / 'city.osm.pbf')):
