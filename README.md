@@ -85,7 +85,7 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/bike.js`, `physics.js` | riding model with hills, wheelies and four vehicles (`RIDES`), collisions (Rapier) |
 | `src/pad.js`, `stunts.js` | gamepad with vibration; metres and records of wheelies and jumps |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
-| `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
+| `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, round of the day (3 deliveries in another neighbourhood each day), records per vehicle, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
 
 ` bakes materials into vertex data so each model is one draw call |
 | `src/shading.js` | the shared lighting patch: baked sun shade and sky visibility everywhere, real shadows near the player |
@@ -99,6 +99,8 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 `tools/gpu.sh` runs the built game in headless Chromium on the server's GTX 1050 (image `cluj-gpu`, `tools/docker/gpu`; its driver version must match the host).
 Examples: `tools/gpu.sh "shot:name:x,z,heading,camera"`, `CAP=1 SIZE=1920x1080 tools/gpu.sh "ride:name:x,z,heading,seconds"`, `tools/gpu.sh "js:name:__ride.sim(600)"`.
 `window.__ride.auto = true` makes the bike take courier jobs by itself; `__ride.sim(seconds)` fast-forwards. `tools/audit.js` lists streets with something solid in the way.
+
+Interface: `PY=play.py tools/gpu.sh flow blocked round3 fair desk p390 p360 land notch notchp` plays with real clicks, taps and keys (`tools/play_parts.py`): a courier job, blocked storage, the round of the day, time limits per vehicle, and all phone sizes with a check for overlapping, cut or too small elements.
 
 Slow frames: `CAP=1 SIZE=1920x1080 tools/gpu.sh "js:a:$(tr '\n' ' ' < tools/cross.js)"` rides straight through five tile borders and counts them; `DIST=dist2` tests another build in the same way. `tools/rays.js` compares the collision shapes after a long ride with those of a fresh start.
 

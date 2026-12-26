@@ -15,7 +15,7 @@
       <h1>Cluj Ride</h1>
       <p class="sub">Cluj-Napoca and its hills, on two wheels</p>
       <div class="bar"><span id="load-bar"></span></div>
-      <p id="load-text">Loading the city</p>
+      <p id="load-text">Loading the city</p><button class="go" id="again" hidden>Try again</button>
       <div id="ready" hidden><div id="rides" role="group" aria-label="Vehicle"><button data-ride="bike">Bike</button><button data-ride="ebike">E-bike</button><button data-ride="scooter">Scooter</button><button data-ride="moto">Motorcycle</button></div><button class="go" id="start-free">Ride freely</button><button class="go alt" id="start-job">Work as a courier</button><button class="plain" id="start-time">Ride in the evening instead</button></div>
     </div>
   </div>
@@ -24,24 +24,26 @@
     <div id="job" hidden><div class="to"><small id="job-k"></small><b id="job-n"></b></div><div class="row"><span id="job-d"></span><span id="job-t"></span></div><div class="tb"><i id="job-b"></i></div></div>
     <div id="stats"><span id="s-lei"></span><span id="s-found"></span></div>
     <div id="board" hidden><b></b><ul></ul></div>
-    <div id="toast"><b></b><span></span></div>
+    <div id="toast" role="status"><b></b><span></span></div>
     <div id="dash"><canvas id="minimap" width="400" height="400"></canvas><div id="speed"><b id="speed-n">0</b><span>km/h</span><em id="slope"></em></div><div id="stam"><i></i></div></div>
-    <div id="keys"><span><kbd>W</kbd><kbd>S</kbd> pedal, brake</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Shift</kbd><kbd>S</kbd> in a bend: skid</span><span><kbd>Space</kbd> hop, hold for higher</span><span><kbd>Q</kbd> hold: wheelie</span><span><kbd>V</kbd> change vehicle</span><span><kbd>E</kbd> courier job</span><span><kbd>B</kbd> bell</span><span><kbd>C</kbd> camera</span><span><kbd>M</kbd> map</span><span><kbd>R</kbd> reset</span><span><kbd>Esc</kbd> menu</span></div>
+    <div id="keys"><span><kbd>W</kbd><kbd>S</kbd> pedal, brake</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Shift</kbd><kbd>S</kbd> in a bend: skid</span><span><kbd class="hop">Space</kbd> hop, hold for higher</span><span><kbd>Q</kbd> hold: wheelie</span><span><kbd>V</kbd> change vehicle</span><span><kbd>E</kbd> courier job</span><span><kbd>B</kbd> bell</span><span><kbd>C</kbd> camera</span><span><kbd>M</kbd> map</span><span><kbd>R</kbd> reset</span><span><kbd>Esc</kbd> menu</span></div>
     <div id="top"><button id="b-map" aria-label="Map">Map</button><button id="b-menu" aria-label="Menu">Menu</button></div>
-    <div id="touch"><div id="stick"><i></i></div><div class="acts"><button data-k="wheelie">Wheelie</button><button data-k="sprint" id="t-sprint">Sprint</button><button data-k="hop">Hop</button><button data-k="brake" id="t-brake">Brake</button><i></i><button data-k="pedal" class="big" id="t-pedal">Pedal</button></div></div>
+    <div id="touch"><div id="stick"><i></i></div><div class="acts"><button data-k="wheelie">Wheelie</button><button data-k="sprint" id="t-sprint">Sprint</button><button data-k="hop">Hop</button><button data-k="brake" id="t-brake">Brake</button><button id="b-bell">Bell</button><button data-k="pedal" class="big" id="t-pedal">Pedal</button></div></div>
     <div id="travel" hidden>Loading the streets</div>
     <div id="fps" hidden></div>
   </div>
-  <div id="bigmap" hidden><canvas id="bigmap-c"></canvas><div class="mb"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">&minus;</button><button id="map-x">Close</button></div><p id="map-note">Tap a spot to ride from there, a bus or a stop to see its lines. Numbers are landmarks.</p></div>
-  <div id="menu" hidden><div class="card">
+  <div id="bigmap" role="dialog" aria-label="Map" hidden><canvas id="bigmap-c"></canvas><div class="mb"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">&minus;</button><button id="map-x">Close</button></div><div id="map-foot"><p id="map-note" role="status">Tap a place to ride from there, a bus or a stop to see its lines. Numbers are landmarks.</p><button class="go" id="map-go" hidden></button></div></div>
+  <div id="menu" role="dialog" aria-label="Menu" hidden><div class="card">
     <h2>Paused</h2>
+    <div class="btns"><button class="go" id="m-go">Keep riding</button><button class="go alt" id="m-job"></button></div>
+    <div id="m-day"><p id="m-dt"></p><button id="m-dg">Go there</button></div>
     <label>Graphics<select id="m-q"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
     <label>Vehicle<select id="m-b"><option value="bike">City bike</option><option value="ebike">E-bike, easier on the hills</option><option value="scooter">E-scooter</option><option value="moto">Motorcycle</option></select></label>
     <label>Time of day<select id="m-t"><option value="day">Afternoon</option><option value="evening">Evening</option></select></label>
     <label>Sound<select id="m-s"><option value="1">On</option><option value="0">Off</option></select></label>
     <label>Frame rate counter<select id="m-f"><option value="0">Off</option><option value="1">On</option></select></label>
-    <div class="btns"><button class="go" id="m-go">Keep riding</button><button class="go alt" id="m-job">Courier job</button></div>
-    <p id="m-h"></p>
+    <div id="m-k"><h3>Keys</h3></div>
+    <h3>So far</h3><p id="m-h"></p>
     <h3>Landmarks</h3><ol id="m-l"></ol>
   </div></div>
   <footer id="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="./credits.html" target="_blank">Credits</a></footer>
