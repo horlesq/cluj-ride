@@ -83,6 +83,7 @@ The city is 21 x 13 tiles of 560 m. A worker loads the ones around the rider (ph
 | `src/market.js`, `src/gen/market.js` | Christmas market on Piața Unirii, 20 Nov to 6 Jan (`?xmas=1` or `0` to force it) |
 | `src/audio.js` | recorded sounds shaped by speed, ground and surroundings |
 | `src/bike.js`, `physics.js` | riding model with hills, wheelies and four vehicles (`RIDES`), collisions (Rapier) |
+| `src/pad.js`, `stunts.js` | gamepad with vibration; metres and records of wheelies and jumps |
 | `src/people.js`, `traffic.js`, `roads.js` | pedestrians, cars, street lookup and routes (hills cost extra) |
 | `src/game.js`, `hud.js`, `audio.js`, `main.js` | jobs, landmarks, neighbourhoods, maps, sound, loop, quality settings, cameras |
 
